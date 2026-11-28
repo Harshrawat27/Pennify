@@ -2,6 +2,7 @@ import { Alert, Linking, Pressable, Switch, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useOnboardingStore } from '@/lib/stores/useOnboardingStore';
 import { requestNotificationPermission } from '@/lib/utils/notifications';
+import { t } from '@/lib/i18n';
 
 interface NotificationsProps {
   onNext: () => void;
@@ -29,10 +30,10 @@ export function Notifications({ onNext, onBack }: NotificationsProps) {
             <Feather name="arrow-left" size={20} color="#000" />
           </Pressable>
           <Text className="text-[28px] font-bold text-black">
-            Stay on track
+            {t('onb.notifTitle')}
           </Text>
           <Text className="text-neutral-400 text-[15px] mt-2">
-            Set up reminders to help you stay consistent.
+            {t('onb.notifBody')}
           </Text>
         </View>
 
@@ -44,9 +45,9 @@ export function Notifications({ onNext, onBack }: NotificationsProps) {
               <Feather name="bell" size={22} color="#000" />
             </View>
             <View className="flex-1 ml-4">
-              <Text className="text-[16px] font-semibold text-black">Notifications</Text>
+              <Text className="text-[16px] font-semibold text-black">{t('settings.notifications')}</Text>
               <Text className="text-[13px] text-neutral-400 mt-1">
-                Enable push notifications
+                {t('onb.notifEnable')}
               </Text>
             </View>
             <Switch
@@ -63,9 +64,9 @@ export function Notifications({ onNext, onBack }: NotificationsProps) {
               <Feather name="clock" size={22} color="#000" />
             </View>
             <View className="flex-1 ml-4">
-              <Text className="text-[16px] font-semibold text-black">Daily Reminder</Text>
+              <Text className="text-[16px] font-semibold text-black">{t('onb.dailyReminder')}</Text>
               <Text className="text-[13px] text-neutral-400 mt-1">
-                Remind me to log expenses every evening
+                {t('onb.dailyReminderBody')}
               </Text>
             </View>
             <Switch
@@ -83,9 +84,9 @@ export function Notifications({ onNext, onBack }: NotificationsProps) {
               <Feather name="bar-chart-2" size={22} color="#000" />
             </View>
             <View className="flex-1 ml-4">
-              <Text className="text-[16px] font-semibold text-black">Weekly Report</Text>
+              <Text className="text-[16px] font-semibold text-black">{t('onb.weeklyReport')}</Text>
               <Text className="text-[13px] text-neutral-400 mt-1">
-                Get a summary of your spending each week
+                {t('onb.weeklyReportBody')}
               </Text>
             </View>
             <Switch
@@ -108,11 +109,11 @@ export function Notifications({ onNext, onBack }: NotificationsProps) {
               if (!granted) {
                 setNotificationsEnabled(false);
                 Alert.alert(
-                  'Notifications Blocked',
-                  'You can enable notifications anytime from Settings.',
+                  t('settings.notificationsBlockedTitle'),
+                  t('onb.notifBlockedBody'),
                   [
-                    { text: 'Cancel', style: 'cancel' },
-                    { text: 'Open Settings', onPress: () => Linking.openSettings() },
+                    { text: t('common.cancel'), style: 'cancel' },
+                    { text: t('settings.openSettings'), onPress: () => Linking.openSettings() },
                   ]
                 );
                 return;
@@ -123,7 +124,7 @@ export function Notifications({ onNext, onBack }: NotificationsProps) {
           className="py-4 rounded-2xl items-center bg-black"
           style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
         >
-          <Text className="text-white font-bold text-[16px]">Continue</Text>
+          <Text className="text-white font-bold text-[16px]">{t('common.continue')}</Text>
         </Pressable>
       </View>
     </View>

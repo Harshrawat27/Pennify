@@ -1,7 +1,7 @@
 import { DEFAULT_PARENT_CATEGORIES } from '@/lib/constants/categories';
 import type { FeatherIcon } from '@/lib/models/types';
 import { useOnboardingStore } from '@/lib/stores/useOnboardingStore';
-import { getCurrencySymbol } from '@/lib/utils/currency';
+import { formatCurrency, getCurrencySymbol, parseAmount } from '@/lib/utils/currency';
 import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
 import {
@@ -17,6 +17,7 @@ import {
   UIManager,
   View,
 } from 'react-native';
+import { defaultName, t } from '@/lib/i18n';
 
 if (Platform.OS === 'android') {
   UIManager.setLayoutAnimationEnabledExperimental?.(true);
@@ -54,7 +55,7 @@ export function CategoryBudgets({ onNext, onBack }: CategoryBudgetsProps) {
 
   const addBudget = () => {
     if (!selectedParent || !amount.trim()) return;
-    const num = parseFloat(amount);
+    const num = parseAmount(amount);
     if (isNaN(num) || num <= 0) return;
     const exists = categoryBudgets.some(
       (b) => b.parentCategoryName === selectedParent.name
@@ -112,10 +113,10 @@ export function CategoryBudgets({ onNext, onBack }: CategoryBudgetsProps) {
             <Feather name='arrow-left' size={20} color='#000' />
           </Pressable>
           <Text className='text-[28px] font-bold text-black'>
-            Category Budgets
+            {t('onb.catBudgetsTitle')}
           </Text>
           <Text className='text-neutral-400 text-[15px] mt-2'>
-            Set spending limits per category group. Optional — add more later.
+            {t('onb.catBudgetsBody')}
           </Text>
         </View>
 
@@ -125,9 +126,7 @@ export function CategoryBudgets({ onNext, onBack }: CategoryBudgetsProps) {
             <Feather name='pie-chart' size={15} color='#A3A3A3' />
             <View className='flex-1'>
               <Text className='text-[12px] text-neutral-400'>
-                {currencySymbol}
-                {totalAllocated.toLocaleString()} allocated of {currencySymbol}
-                {monthlyBudget.toLocaleString()} monthly budget
+                {t('onb.allocatedOf', { allocated: formatCurrency(totalAllocated, currency), budget: formatCurrency(monthlyBudget, currency) })}
               </Text>
               <View className='h-1 bg-neutral-100 rounded-full mt-1.5'>
                 <View
@@ -164,11 +163,10 @@ export function CategoryBudgets({ onNext, onBack }: CategoryBudgetsProps) {
                   </View>
                   <View className='flex-1'>
                     <Text className='text-[14px] font-semibold text-black'>
-                      {b.parentCategoryName}
+                      {defaultName(b.parentCategoryName)}
                     </Text>
                     <Text className='text-[12px] text-neutral-400'>
-                      {currencySymbol}
-                      {b.limitAmount.toLocaleString()}/mo
+                      {t('paywall.perMonth', { price: formatCurrency(b.limitAmount, currency) })}
                     </Text>
                   </View>
                   <Pressable
@@ -201,7 +199,7 @@ export function CategoryBudgets({ onNext, onBack }: CategoryBudgetsProps) {
           >
             <Feather name='plus' size={14} color='#A3A3A3' />
             <Text className='text-[13px] font-medium text-neutral-400'>
-              Add category budget
+              {t('onb.addCatBudget')}
             </Text>
           </Pressable>
         </View>
@@ -217,7 +215,7 @@ export function CategoryBudgets({ onNext, onBack }: CategoryBudgetsProps) {
           style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
         >
           <Text className='text-white font-bold text-[16px]'>
-            {categoryBudgets.length > 0 ? 'Continue' : 'Skip for now'}
+            {categoryBudgets.length > 0 ? t('common.continue') : t('onb.skipForNow')}
           </Text>
         </Pressable>
       </View>
@@ -245,8 +243,8 @@ export function CategoryBudgets({ onNext, onBack }: CategoryBudgetsProps) {
                 categoryBudgets.some(
                   (b) => b.parentCategoryName === selectedParent.name
                 )
-                  ? 'Edit Budget'
-                  : 'Add Category Budget'}
+                  ? t('budget.editBudget')
+                  : t('onb.addCatBudgetTitle')}
               </Text>
               <Pressable
                 onPress={closeForm}
@@ -263,7 +261,7 @@ export function CategoryBudgets({ onNext, onBack }: CategoryBudgetsProps) {
             >
               {/* Parent category grid */}
               <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-3'>
-                Category Group
+                {t('budget.categoryGroup')}
               </Text>
               <View className='flex-row flex-wrap gap-2 mb-5'>
                 {allParentOptions.map((parent, idx) => {
@@ -278,7 +276,7 @@ export function CategoryBudgets({ onNext, onBack }: CategoryBudgetsProps) {
                     <View key={parent.name} className={isFirstStandalone ? 'w-full' : undefined}>
                       {isFirstStandalone && (
                         <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-2 mt-1'>
-                          My Categories
+                          {t('categories.myCategories')}
                         </Text>
                       )}
                       <Pressable
@@ -293,7 +291,7 @@ export function CategoryBudgets({ onNext, onBack }: CategoryBudgetsProps) {
                         <Text
                           className={`text-[12px] font-medium ${selected ? 'text-white' : 'text-black'}`}
                         >
-                          {parent.name}
+                          {defaultName(parent.name)}
                         </Text>
                         {alreadySet && (
                           <Feather
@@ -310,7 +308,7 @@ export function CategoryBudgets({ onNext, onBack }: CategoryBudgetsProps) {
 
               {/* Amount input */}
               <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-3'>
-                Monthly Limit
+                {t('budget.monthlyLimit')}
               </Text>
               <View className='flex-row items-center bg-white rounded-xl px-4 py-3 gap-2 mb-6'>
                 <Text className='text-[18px] font-bold text-neutral-300'>
@@ -335,7 +333,7 @@ export function CategoryBudgets({ onNext, onBack }: CategoryBudgetsProps) {
                 className='flex-1 py-3.5 rounded-2xl items-center bg-neutral-200'
               >
                 <Text className='text-neutral-600 font-semibold text-[15px]'>
-                  Cancel
+                  {t('common.cancel')}
                 </Text>
               </Pressable>
               <Pressable
@@ -346,7 +344,7 @@ export function CategoryBudgets({ onNext, onBack }: CategoryBudgetsProps) {
                   opacity: !selectedParent || !amount.trim() ? 0.35 : 1,
                 }}
               >
-                <Text className='text-white font-bold text-[15px]'>Save</Text>
+                <Text className='text-white font-bold text-[15px]'>{t('common.save')}</Text>
               </Pressable>
             </View>
           </View>

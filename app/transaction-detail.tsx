@@ -2,7 +2,7 @@ import { api } from '@/convex/_generated/api';
 import { authClient } from '@/lib/auth-client';
 import { useAuthenticatedUserId } from '@/lib/hooks/useAuthenticatedUserId';
 import { useCachedCurrency } from '@/lib/hooks/useCachedCurrency';
-import { getCurrencySymbol } from '@/lib/utils/currency';
+import { getCurrencySymbol, parseAmount } from '@/lib/utils/currency';
 import { Feather } from '@expo/vector-icons';
 import { useMutation, useQuery } from 'convex/react';
 import { Image } from 'expo-image';
@@ -21,6 +21,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { defaultName, t } from '@/lib/i18n';
 
 export default function TransactionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -73,7 +74,7 @@ export default function TransactionDetailScreen() {
       setTitle(tx.title);
       setAmount(String(Math.abs(tx.amount)));
       setIsExpense(tx.amount < 0);
-      setNote(tx.note ?? '');
+      setNote(defaultName(tx.note ?? ''));
       setDate(tx.date);
       if (tx.categoryId) setSelectedCategoryId(tx.categoryId as string);
       if (tx.accountId) setSelectedAccountId(tx.accountId as string);
@@ -98,7 +99,7 @@ export default function TransactionDetailScreen() {
       : ((accounts ?? [])[0]?._id ?? '');
 
   const handleSave = async () => {
-    const numAmount = parseFloat(amount);
+    const numAmount = parseAmount(amount);
     if (
       !title.trim() ||
       isNaN(numAmount) ||
@@ -129,12 +130,12 @@ export default function TransactionDetailScreen() {
 
   const handleDelete = () => {
     Alert.alert(
-      'Delete Transaction',
-      'Are you sure you want to delete this transaction? This cannot be undone.',
+      t('tx.deleteTitle'),
+      t('tx.deleteBody'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('common.delete'),
           style: 'destructive',
           onPress: async () => {
             try {
@@ -161,10 +162,10 @@ export default function TransactionDetailScreen() {
     return (
       <View className='flex-1 bg-neutral-50 items-center justify-center'>
         <Text className='text-neutral-400 text-[15px]'>
-          Transaction not found.
+          {t('tx.notFound')}
         </Text>
         <Pressable onPress={() => router.back()} className='mt-4'>
-          <Text className='text-black font-semibold'>Go back</Text>
+          <Text className='text-black font-semibold'>{t('tx.goBack')}</Text>
         </Pressable>
       </View>
     );
@@ -196,7 +197,7 @@ export default function TransactionDetailScreen() {
           >
             <Feather name='arrow-left' size={20} color='#000' />
           </Pressable>
-          <Text className='text-[18px] font-bold text-black'>Transaction</Text>
+          <Text className='text-[18px] font-bold text-black'>{t('tx.title')}</Text>
           <View className='flex-row items-center gap-2'>
             <Pressable
               onPress={() => void toggleBookmark({ id: id as any })}
@@ -230,10 +231,10 @@ export default function TransactionDetailScreen() {
             />
             <View className='flex-1'>
               <Text className='text-[13px] font-semibold text-black'>
-                Receipt
+                {t('tx.receipt')}
               </Text>
               <Text className='text-[11px] text-neutral-400 mt-0.5'>
-                Tap to view full image
+                {t('tx.tapToView')}
               </Text>
             </View>
             <Feather name='maximize-2' size={16} color='#A3A3A3' />
@@ -295,7 +296,7 @@ export default function TransactionDetailScreen() {
               <Text
                 className={`text-[14px] font-semibold ${isExpense ? 'text-white' : 'text-neutral-400'}`}
               >
-                Expense
+                {t('common.expense')}
               </Text>
             </Pressable>
             <Pressable
@@ -308,7 +309,7 @@ export default function TransactionDetailScreen() {
               <Text
                 className={`text-[14px] font-semibold ${!isExpense ? 'text-white' : 'text-neutral-400'}`}
               >
-                Income
+                {t('common.income')}
               </Text>
             </Pressable>
           </View>
@@ -317,7 +318,7 @@ export default function TransactionDetailScreen() {
         {/* Amount */}
         <View className='mx-6 mt-6 bg-white rounded-2xl p-5'>
           <Text className='text-[12px] text-neutral-400 font-medium uppercase tracking-wider mb-3'>
-            Amount
+            {t('people.amount')}
           </Text>
           <View className='flex-row items-center'>
             <Text className='text-[32px] font-bold text-black mr-1'>
@@ -337,12 +338,12 @@ export default function TransactionDetailScreen() {
         {/* Title */}
         <View className='mx-6 mt-4 bg-white rounded-2xl p-5'>
           <Text className='text-[12px] text-neutral-400 font-medium uppercase tracking-wider mb-3'>
-            Title
+            {t('tx.titleLabel')}
           </Text>
           <TextInput
             value={title}
             onChangeText={setTitle}
-            placeholder='e.g. Coffee, Salary...'
+            placeholder={t('tx.titlePlaceholder')}
             placeholderTextColor='#D4D4D4'
             className='text-[16px] text-black'
           />
@@ -359,7 +360,7 @@ export default function TransactionDetailScreen() {
               className='mx-6 mt-4 bg-white rounded-2xl p-5 flex-row items-center'
             >
               <Text className='text-[12px] text-neutral-400 font-medium uppercase tracking-wider flex-1'>
-                Category
+                {t('rules.category')}
               </Text>
               {selectedCat ? (
                 <View className='flex-row items-center gap-2'>
@@ -374,11 +375,11 @@ export default function TransactionDetailScreen() {
                     />
                   </View>
                   <Text className='text-[14px] font-medium text-black'>
-                    {selectedCat.name}
+                    {defaultName(selectedCat.name)}
                   </Text>
                 </View>
               ) : (
-                <Text className='text-[14px] text-neutral-400'>Select</Text>
+                <Text className='text-[14px] text-neutral-400'>{t('tx.select')}</Text>
               )}
               <Feather
                 name='chevron-right'
@@ -399,7 +400,7 @@ export default function TransactionDetailScreen() {
         >
           <View className='flex-1 bg-neutral-50'>
             <View className='px-6 pt-5 pb-4 flex-row justify-between items-center border-b border-neutral-100'>
-              <Text className='text-[18px] font-bold text-black'>Category</Text>
+              <Text className='text-[18px] font-bold text-black'>{t('rules.category')}</Text>
               <Pressable onPress={() => setShowCategoryPicker(false)}>
                 <Feather name='x' size={20} color='#000' />
               </Pressable>
@@ -419,7 +420,7 @@ export default function TransactionDetailScreen() {
                 ).map(([parent, cats]) => (
                   <View key={parent} className='mt-5'>
                     <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-2 ml-1'>
-                      {parent}
+                      {defaultName(parent)}
                     </Text>
                     <View className='bg-white rounded-2xl px-4'>
                       {(cats as any[]).map((cat, i) => (
@@ -442,7 +443,7 @@ export default function TransactionDetailScreen() {
                             />
                           </View>
                           <Text className='flex-1 text-[14px] font-medium text-black ml-3'>
-                            {cat.name}
+                            {defaultName(cat.name)}
                           </Text>
                           {effectiveCategoryId === cat._id && (
                             <Feather name='check' size={16} color='#000' />
@@ -460,7 +461,7 @@ export default function TransactionDetailScreen() {
         {/* Account Picker */}
         <View className='mx-6 mt-4 bg-white rounded-2xl p-5'>
           <Text className='text-[12px] text-neutral-400 font-medium uppercase tracking-wider mb-3'>
-            Account
+            {t('add.account')}
           </Text>
           <View className='flex-row flex-wrap gap-2'>
             {(accounts ?? []).map((acc) => (
@@ -481,7 +482,7 @@ export default function TransactionDetailScreen() {
                     effectiveAccountId === acc._id ? 'text-white' : 'text-black'
                   }`}
                 >
-                  {acc.name}
+                  {defaultName(acc.name)}
                 </Text>
               </Pressable>
             ))}
@@ -491,12 +492,12 @@ export default function TransactionDetailScreen() {
         {/* Date */}
         <View className='mx-6 mt-4 bg-white rounded-2xl p-5'>
           <Text className='text-[12px] text-neutral-400 font-medium uppercase tracking-wider mb-3'>
-            Date
+            {t('people.date')}
           </Text>
           <TextInput
             value={date}
             onChangeText={setDate}
-            placeholder='YYYY-MM-DD'
+            placeholder={t('people.datePlaceholder')}
             placeholderTextColor='#D4D4D4'
             className='text-[16px] text-black'
             keyboardType='numbers-and-punctuation'
@@ -506,12 +507,12 @@ export default function TransactionDetailScreen() {
         {/* Note */}
         <View className='mx-6 mt-4 bg-white rounded-2xl p-5'>
           <Text className='text-[12px] text-neutral-400 font-medium uppercase tracking-wider mb-3'>
-            Note
+            {t('tx.note')}
           </Text>
           <TextInput
             value={note}
             onChangeText={setNote}
-            placeholder='Optional note...'
+            placeholder={t('tx.notePlaceholder')}
             placeholderTextColor='#D4D4D4'
             className='text-[16px] text-black'
             multiline
@@ -529,7 +530,7 @@ export default function TransactionDetailScreen() {
               <ActivityIndicator size='small' color='#fff' />
             ) : (
               <Text className='text-white font-bold text-[16px]'>
-                Save Changes
+                {t('tx.saveChanges')}
               </Text>
             )}
           </Pressable>

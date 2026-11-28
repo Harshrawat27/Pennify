@@ -4,7 +4,7 @@ import { useAuthenticatedUserId } from '@/lib/hooks/useAuthenticatedUserId';
 import { useCachedParentCategories } from '@/lib/hooks/useCachedParentCategories';
 import { useCachedCurrency } from '@/lib/hooks/useCachedCurrency';
 import type { FeatherIcon } from '@/lib/models/types';
-import { getCurrencySymbol } from '@/lib/utils/currency';
+import { getCurrencySymbol, parseAmount } from '@/lib/utils/currency';
 import { Feather } from '@expo/vector-icons';
 import { useMutation, useQuery } from 'convex/react';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -19,6 +19,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { defaultName, t } from '@/lib/i18n';
 
 export default function AddBudgetScreen() {
   const { data: session } = authClient.useSession();
@@ -62,7 +63,7 @@ export default function AddBudgetScreen() {
       : (parentCategories.find((p) => !budgetedParentIds.has(p._id))?._id ?? parentCategories[0]?._id ?? '');
 
   const handleSave = async () => {
-    const numLimit = parseFloat(limit);
+    const numLimit = parseAmount(limit);
     if (isNaN(numLimit) || numLimit <= 0 || !effectiveParentId) return;
 
     setIsSaving(true);
@@ -107,7 +108,7 @@ export default function AddBudgetScreen() {
             <Feather name='x' size={20} color='#000' />
           </Pressable>
           <Text className='text-[18px] font-bold text-black'>
-            {isEditMode ? 'Edit Budget' : 'Add Budget'}
+            {isEditMode ? t('budget.editBudget') : t('budget.addBudget')}
           </Text>
           <View className='w-10' />
         </View>
@@ -115,7 +116,7 @@ export default function AddBudgetScreen() {
         {/* Limit Amount */}
         <View className='mx-6 mt-6 bg-white rounded-2xl p-5'>
           <Text className='text-[12px] text-neutral-400 font-medium uppercase tracking-wider mb-3'>
-            Monthly Limit
+            {t('budget.monthlyLimit')}
           </Text>
           <View className='flex-row items-center'>
             <Text className='text-[32px] font-bold text-black mr-1'>
@@ -137,7 +138,7 @@ export default function AddBudgetScreen() {
         {!isEditMode && (
           <View className='mx-6 mt-4 bg-white rounded-2xl p-5'>
             <Text className='text-[12px] text-neutral-400 font-medium uppercase tracking-wider mb-3'>
-              Category Group
+              {t('budget.categoryGroup')}
             </Text>
             <View className='flex-row flex-wrap gap-2'>
               {parentCategories.map((parent) => {
@@ -162,7 +163,7 @@ export default function AddBudgetScreen() {
                         selected ? 'text-white' : alreadyBudgeted ? 'text-neutral-300' : 'text-black'
                       }`}
                     >
-                      {parent.name}
+                      {defaultName(parent.name)}
                     </Text>
                     {alreadyBudgeted && (
                       <Feather name='check' size={11} color='#D4D4D4' />
@@ -187,7 +188,7 @@ export default function AddBudgetScreen() {
               <ActivityIndicator size='small' color='#fff' />
             ) : (
               <Text className='text-white font-bold text-[16px]'>
-                {isEditMode ? 'Update Budget' : 'Save Budget'}
+                {isEditMode ? t('budget.updateBudget') : t('budget.saveBudget')}
               </Text>
             )}
           </Pressable>

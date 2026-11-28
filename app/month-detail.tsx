@@ -26,6 +26,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { defaultName, t } from '@/lib/i18n';
 
 export default function MonthDetailScreen() {
   const { month: paramMonth } = useLocalSearchParams<{ month: string }>();
@@ -119,7 +120,7 @@ export default function MonthDetailScreen() {
         <TextInput
           value={search}
           onChangeText={setSearch}
-          placeholder='Search transactions...'
+          placeholder={t('month.searchPlaceholder')}
           placeholderTextColor='#D4D4D4'
           className='flex-1 py-3.5 text-[14px] text-black'
           returnKeyType='search'
@@ -149,7 +150,7 @@ export default function MonthDetailScreen() {
                 <View className='w-9 h-9 rounded-xl bg-white/10 items-center justify-center mb-3'>
                   <Feather name='arrow-down-right' size={16} color='#fff' />
                 </View>
-                <Text className='text-neutral-400 text-[11px]'>Expenses</Text>
+                <Text className='text-neutral-400 text-[11px]'>{t('report.expenses')}</Text>
                 <Text
                   className='text-white text-[18px] font-bold mt-0.5'
                   numberOfLines={1}
@@ -164,7 +165,7 @@ export default function MonthDetailScreen() {
                   <View className='w-9 h-9 rounded-xl bg-neutral-100 items-center justify-center mb-3'>
                     <Feather name='arrow-up-right' size={16} color='#000' />
                   </View>
-                  <Text className='text-neutral-400 text-[11px]'>Income</Text>
+                  <Text className='text-neutral-400 text-[11px]'>{t('common.income')}</Text>
                   <Text
                     className='text-black text-[18px] font-bold mt-0.5'
                     numberOfLines={1}
@@ -180,7 +181,7 @@ export default function MonthDetailScreen() {
                   <View className='w-9 h-9 rounded-xl bg-neutral-100 items-center justify-center mb-3'>
                     <Feather name='activity' size={16} color='#000' />
                   </View>
-                  <Text className='text-neutral-400 text-[11px]'>Net</Text>
+                  <Text className='text-neutral-400 text-[11px]'>{t('month.net')}</Text>
                   <Text
                     className={`text-[18px] font-bold mt-0.5 ${stats.income - stats.expenses >= 0 ? 'text-emerald-600' : 'text-red-500'}`}
                     numberOfLines={1}
@@ -197,7 +198,7 @@ export default function MonthDetailScreen() {
           {!search && stats.categoryBreakdown.length > 0 && (
             <View className='mx-4 mb-4 bg-white rounded-2xl p-4'>
               <Text className='text-[14px] font-bold text-black mb-3'>
-                Top Categories
+                {t('month.topCategories')}
               </Text>
               {stats.categoryBreakdown.slice(0, 4).map((cat, i) => (
                 <View
@@ -210,7 +211,7 @@ export default function MonthDetailScreen() {
                   <View className='flex-1'>
                     <View className='flex-row justify-between mb-1'>
                       <Text className='text-[13px] font-medium text-black'>
-                        {cat.name}
+                        {defaultName(cat.name)}
                       </Text>
                       <Text className='text-[13px] font-bold text-black'>
                         {formatCurrency(cat.amount, currency)}
@@ -247,8 +248,8 @@ export default function MonthDetailScreen() {
                 />
                 <Text className='text-neutral-400 text-[13px] mt-3'>
                   {search
-                    ? 'No matching transactions'
-                    : 'No transactions this month'}
+                    ? t('month.noMatches')
+                    : t('month.noTransactions')}
                 </Text>
               </View>
             ) : (
@@ -285,7 +286,7 @@ export default function MonthDetailScreen() {
                               color: (tx as any).categoryColor ?? '#A3A3A3',
                             }}
                           >
-                            {tx.categoryName}
+                            {defaultName(tx.categoryName)}
                           </Text>
                         </View>
                         {tx.accountName ? (
@@ -296,7 +297,7 @@ export default function MonthDetailScreen() {
                               color='#A3A3A3'
                             />
                             <Text className='text-neutral-400 text-[11px]'>
-                              {tx.accountName}
+                              {defaultName(tx.accountName)}
                             </Text>
                           </View>
                         ) : null}
@@ -318,7 +319,7 @@ export default function MonthDetailScreen() {
                   </View>
                   {tx.note ? (
                     <Text className='text-neutral-400 text-[12px] mt-2 ml-14'>
-                      {tx.note}
+                      {defaultName(tx.note)}
                     </Text>
                   ) : null}
                 </Pressable>
@@ -340,7 +341,7 @@ export default function MonthDetailScreen() {
         <View className='flex-1 bg-neutral-50'>
           <View className='px-6 pt-5 pb-4 flex-row justify-between items-center border-b border-neutral-100'>
             <Text className='text-[18px] font-bold text-black'>
-              Select Month
+              {t('month.selectMonth')}
             </Text>
             <Pressable onPress={() => setShowPicker(false)}>
               <Feather name='x' size={20} color='#000' />
@@ -378,7 +379,7 @@ export default function MonthDetailScreen() {
                   {isCur && (
                     <View className='bg-neutral-100 px-2.5 py-1 rounded-full'>
                       <Text className='text-[11px] font-medium text-neutral-500'>
-                        Current
+                        {t('month.current')}
                       </Text>
                     </View>
                   )}

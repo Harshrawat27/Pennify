@@ -2,7 +2,8 @@ import { api } from '@/convex/_generated/api';
 import { authClient } from '@/lib/auth-client';
 import { useAuthenticatedUserId } from '@/lib/hooks/useAuthenticatedUserId';
 import { useCachedCurrency } from '@/lib/hooks/useCachedCurrency';
-import { getCurrencySymbol } from '@/lib/utils/currency';
+import { formatCurrency, parseAmount } from '@/lib/utils/currency';
+import { formatDateMedium } from '@/lib/utils/date';
 import { localDateString } from '@/lib/utils/date';
 import { Feather } from '@expo/vector-icons';
 import { useMutation, useQuery } from 'convex/react';
@@ -20,11 +21,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { t } from '@/lib/i18n';
 
 function formatDateDisplay(dateStr: string): string {
   if (!dateStr) return '';
-  const d = new Date(dateStr + 'T00:00:00');
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  return formatDateMedium(dateStr);
 }
 
 function getYesterday(): string {
@@ -45,7 +46,6 @@ export default function PeopleScreen() {
   const createDebt = useMutation(api.peopleDebts.create);
   const addPaymentMutation = useMutation(api.peopleDebts.addPayment);
   const currency = useCachedCurrency();
-  const currencySymbol = getCurrencySymbol(currency);
 
   // Quick pay modal
   const [payTarget, setPayTarget] = useState<{ debtId: string; name: string } | null>(null);
@@ -65,9 +65,9 @@ export default function PeopleScreen() {
   };
 
   const handleAddPayment = async () => {
-    const num = parseFloat(payAmount);
+    const num = parseAmount(payAmount);
     if (!payAmount || isNaN(num) || num <= 0) {
-      Alert.alert('Invalid amount', 'Please enter a valid amount.');
+      Alert.alert(t('common.invalidAmount'), t('common.invalidAmountBody'));
       return;
     }
     setPaying(true);
@@ -111,12 +111,12 @@ export default function PeopleScreen() {
 
   const handleSave = async () => {
     if (!name.trim()) {
-      Alert.alert('Name required', 'Please enter a person name.');
+      Alert.alert(t('people.nameRequired'), t('people.nameRequiredBody'));
       return;
     }
-    const numAmount = parseFloat(amount);
+    const numAmount = parseAmount(amount);
     if (!amount || isNaN(numAmount) || numAmount <= 0) {
-      Alert.alert('Invalid amount', 'Please enter a valid amount.');
+      Alert.alert(t('common.invalidAmount'), t('common.invalidAmountBody'));
       return;
     }
     setSaving(true);
@@ -172,7 +172,7 @@ export default function PeopleScreen() {
           <View className='flex-row items-center justify-between mb-1.5'>
             <Text className='text-[14px] font-semibold text-black'>{debt.name}</Text>
             <Text className='text-[14px] font-bold' style={{ color: accentColor }}>
-              {currencySymbol}{debt.totalAmount.toLocaleString()}
+              {formatCurrency(debt.totalAmount, currency)}
             </Text>
           </View>
           <View className='h-1.5 bg-neutral-100 rounded-full overflow-hidden mb-1'>
@@ -184,10 +184,10 @@ export default function PeopleScreen() {
           <View className='flex-row items-center justify-between'>
             <Text className='text-[11px] text-neutral-400'>
               {debt.isSettled && !isFullyPaid(debt)
-                ? 'Settled'
+                ? t('people.settled')
                 : pct >= 100
-                ? 'Fully paid'
-                : `${Math.round(pct)}% returned`}
+                ? t('people.fullyPaid')
+                : t('people.percentReturned', { percent: Math.round(pct) })}
             </Text>
             <Text className='text-[11px] text-neutral-400'>{formatDateDisplay(debt.date)}</Text>
           </View>
@@ -217,7 +217,7 @@ export default function PeopleScreen() {
           >
             <Feather name='arrow-left' size={18} color='#000' />
           </Pressable>
-          <Text className='text-[18px] font-bold text-black'>People</Text>
+          <Text className='text-[18px] font-bold text-black'>{t('people.title')}</Text>
         </View>
         <Pressable
           onPress={() => setShowModal(true)}
@@ -241,15 +241,15 @@ export default function PeopleScreen() {
             <View className='w-16 h-16 rounded-2xl bg-neutral-100 items-center justify-center mb-4'>
               <Feather name='users' size={28} color='#A3A3A3' />
             </View>
-            <Text className='text-[16px] font-semibold text-black'>No records yet</Text>
+            <Text className='text-[16px] font-semibold text-black'>{t('people.empty')}</Text>
             <Text className='text-[13px] text-neutral-400 text-center mt-1 px-8'>
-              Track money you lent to or borrowed from people.
+              {t('people.emptyHint')}
             </Text>
             <Pressable
               onPress={() => setShowModal(true)}
               className='mt-6 bg-black rounded-2xl px-6 py-3'
             >
-              <Text className='text-white font-semibold text-[14px]'>Add First Record</Text>
+              <Text className='text-white font-semibold text-[14px]'>{t('people.addFirst')}</Text>
             </Pressable>
           </View>
         ) : (
@@ -257,7 +257,7 @@ export default function PeopleScreen() {
             {lentDebts.length > 0 && (
               <View className='mb-4'>
                 <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-2 ml-1'>
-                  You Lent
+                  {t('people.youLent')}
                 </Text>
                 {lentDebts.map(renderDebt)}
               </View>
@@ -265,7 +265,7 @@ export default function PeopleScreen() {
             {borrowedDebts.length > 0 && (
               <View className='mb-4'>
                 <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-2 ml-1'>
-                  You Borrowed
+                  {t('people.youBorrowed')}
                 </Text>
                 {borrowedDebts.map(renderDebt)}
               </View>
@@ -273,7 +273,7 @@ export default function PeopleScreen() {
             {settledDebts.length > 0 && (
               <View className='mb-4'>
                 <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-2 ml-1'>
-                  Settled
+                  {t('people.settled')}
                 </Text>
                 {settledDebts.map(renderDebt)}
               </View>
@@ -296,7 +296,7 @@ export default function PeopleScreen() {
         >
           <View className='px-6 pt-6 pb-4 flex-row items-center justify-between border-b border-neutral-100'>
             <View>
-              <Text className='text-[18px] font-bold text-black'>Record Payment</Text>
+              <Text className='text-[18px] font-bold text-black'>{t('people.recordPayment')}</Text>
               {payTarget && (
                 <Text className='text-[13px] text-neutral-400 mt-0.5'>{payTarget.name}</Text>
               )}
@@ -312,7 +312,7 @@ export default function PeopleScreen() {
             keyboardShouldPersistTaps='handled'
           >
             <Text className='text-[12px] font-semibold text-neutral-400 uppercase tracking-wider mb-2'>
-              Amount
+              {t('people.amount')}
             </Text>
             <View className='bg-neutral-100 rounded-2xl px-4 py-3.5 mb-4'>
               <TextInput
@@ -327,7 +327,7 @@ export default function PeopleScreen() {
             </View>
 
             <Text className='text-[12px] font-semibold text-neutral-400 uppercase tracking-wider mb-2'>
-              Date
+              {t('people.date')}
             </Text>
             <Pressable
               onPress={() => setPayShowDateChips(!payShowDateChips)}
@@ -339,8 +339,8 @@ export default function PeopleScreen() {
             {payShowDateChips && (
               <View className='flex-row gap-2 mb-4 flex-wrap'>
                 {[
-                  { label: 'Today', value: today },
-                  { label: 'Yesterday', value: yesterday },
+                  { label: t('common.today'), value: today },
+                  { label: t('common.yesterday'), value: yesterday },
                 ].map((opt) => (
                   <Pressable
                     key={opt.label}
@@ -357,7 +357,7 @@ export default function PeopleScreen() {
                   <TextInput
                     value={payCustomDate}
                     onChangeText={setPayCustomDate}
-                    placeholder='YYYY-MM-DD'
+                    placeholder={t('people.datePlaceholder')}
                     placeholderTextColor='#A3A3A3'
                     className='text-[13px] text-black'
                     keyboardType='numbers-and-punctuation'
@@ -375,13 +375,13 @@ export default function PeopleScreen() {
             {!payShowDateChips && <View className='mb-2' />}
 
             <Text className='text-[12px] font-semibold text-neutral-400 uppercase tracking-wider mb-2'>
-              Note (optional)
+              {t('people.noteOptional')}
             </Text>
             <View className='bg-neutral-100 rounded-2xl px-4 py-3.5 mb-6'>
               <TextInput
                 value={payNote}
                 onChangeText={setPayNote}
-                placeholder='e.g. Cash, UPI, partial, etc.'
+                placeholder={t('people.paymentNotePlaceholder')}
                 placeholderTextColor='#A3A3A3'
                 className='text-[15px] text-black'
               />
@@ -395,7 +395,7 @@ export default function PeopleScreen() {
               {paying ? (
                 <ActivityIndicator size='small' color='#fff' />
               ) : (
-                <Text className='text-white font-semibold text-[15px]'>Add Payment</Text>
+                <Text className='text-white font-semibold text-[15px]'>{t('people.addPayment')}</Text>
               )}
             </Pressable>
           </ScrollView>
@@ -418,7 +418,7 @@ export default function PeopleScreen() {
           keyboardVerticalOffset={30}
         >
           <View className='px-6 pt-6 pb-4 flex-row items-center justify-between border-b border-neutral-100'>
-            <Text className='text-[18px] font-bold text-black'>Add Record</Text>
+            <Text className='text-[18px] font-bold text-black'>{t('people.addRecord')}</Text>
             <Pressable
               onPress={() => {
                 setShowModal(false);
@@ -436,18 +436,18 @@ export default function PeopleScreen() {
           >
             {/* Type toggle */}
             <View className='flex-row bg-neutral-100 rounded-2xl p-1 mb-5'>
-              {(['lent', 'borrowed'] as const).map((t) => (
+              {(['lent', 'borrowed'] as const).map((kind) => (
                 <Pressable
-                  key={t}
-                  onPress={() => setType(t)}
+                  key={kind}
+                  onPress={() => setType(kind)}
                   className='flex-1 py-2.5 rounded-xl items-center'
-                  style={{ backgroundColor: type === t ? '#000' : 'transparent' }}
+                  style={{ backgroundColor: type === kind ? '#000' : 'transparent' }}
                 >
                   <Text
                     className='text-[14px] font-semibold'
-                    style={{ color: type === t ? '#fff' : '#737373' }}
+                    style={{ color: type === kind ? '#fff' : '#737373' }}
                   >
-                    {t === 'lent' ? 'I Lent' : 'I Borrowed'}
+                    {kind === 'lent' ? t('people.iLent') : t('people.iBorrowed')}
                   </Text>
                 </Pressable>
               ))}
@@ -455,13 +455,13 @@ export default function PeopleScreen() {
 
             {/* Name */}
             <Text className='text-[12px] font-semibold text-neutral-400 uppercase tracking-wider mb-2'>
-              Person Name
+              {t('people.personName')}
             </Text>
             <View className='bg-neutral-100 rounded-2xl px-4 py-3.5 mb-4'>
               <TextInput
                 value={name}
                 onChangeText={setName}
-                placeholder='e.g. Rahul'
+                placeholder={t('people.namePlaceholder')}
                 placeholderTextColor='#A3A3A3'
                 className='text-[15px] text-black'
                 autoCapitalize='words'
@@ -470,7 +470,7 @@ export default function PeopleScreen() {
 
             {/* Amount */}
             <Text className='text-[12px] font-semibold text-neutral-400 uppercase tracking-wider mb-2'>
-              Amount
+              {t('people.amount')}
             </Text>
             <View className='bg-neutral-100 rounded-2xl px-4 py-3.5 mb-4'>
               <TextInput
@@ -485,7 +485,7 @@ export default function PeopleScreen() {
 
             {/* Date */}
             <Text className='text-[12px] font-semibold text-neutral-400 uppercase tracking-wider mb-2'>
-              Date
+              {t('people.date')}
             </Text>
             <Pressable
               onPress={() => setShowDateChips(!showDateChips)}
@@ -497,8 +497,8 @@ export default function PeopleScreen() {
             {showDateChips && (
               <View className='flex-row gap-2 mb-4 flex-wrap'>
                 {[
-                  { label: 'Today', value: today },
-                  { label: 'Yesterday', value: yesterday },
+                  { label: t('common.today'), value: today },
+                  { label: t('common.yesterday'), value: yesterday },
                 ].map((opt) => (
                   <Pressable
                     key={opt.label}
@@ -525,7 +525,7 @@ export default function PeopleScreen() {
                   <TextInput
                     value={customDateInput}
                     onChangeText={setCustomDateInput}
-                    placeholder='YYYY-MM-DD'
+                    placeholder={t('people.datePlaceholder')}
                     placeholderTextColor='#A3A3A3'
                     className='text-[13px] text-black'
                     keyboardType='numbers-and-punctuation'
@@ -544,13 +544,13 @@ export default function PeopleScreen() {
 
             {/* Note */}
             <Text className='text-[12px] font-semibold text-neutral-400 uppercase tracking-wider mb-2'>
-              Note (optional)
+              {t('people.noteOptional')}
             </Text>
             <View className='bg-neutral-100 rounded-2xl px-4 py-3.5 mb-6'>
               <TextInput
                 value={note}
                 onChangeText={setNote}
-                placeholder='e.g. For rent, travel, etc.'
+                placeholder={t('people.recordNotePlaceholder')}
                 placeholderTextColor='#A3A3A3'
                 className='text-[15px] text-black'
                 multiline
@@ -566,7 +566,7 @@ export default function PeopleScreen() {
               {saving ? (
                 <ActivityIndicator size='small' color='#fff' />
               ) : (
-                <Text className='text-white font-semibold text-[15px]'>Save</Text>
+                <Text className='text-white font-semibold text-[15px]'>{t('common.save')}</Text>
               )}
             </Pressable>
           </ScrollView>

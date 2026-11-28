@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t } from '@/lib/i18n';
 
 export default function HelpSupportScreen() {
   const insets = useSafeAreaInsets();
@@ -18,7 +19,7 @@ export default function HelpSupportScreen() {
           <Feather name='arrow-left' size={22} color='#000' />
         </Pressable>
         <Text className='text-[22px] font-bold text-black tracking-tight'>
-          Help & Support
+          {t('settings.helpSupport')}
         </Text>
       </View>
 
@@ -28,11 +29,10 @@ export default function HelpSupportScreen() {
           <Feather name='mail' size={20} color='#fff' />
         </View>
         <Text className='text-[16px] font-bold text-black'>
-          Contact Support
+          {t('help.contact')}
         </Text>
         <Text className='text-[13px] text-neutral-500 mt-1 leading-5'>
-          Have a question or running into an issue? We're here to help. Send us
-          an email and we'll get back to you as soon as possible.
+          {t('help.contactBody')}
         </Text>
         <Pressable
           onPress={() => Linking.openURL('mailto:support@spendler.app')}
@@ -47,10 +47,10 @@ export default function HelpSupportScreen() {
       {/* FAQs */}
       <View className='mx-6 mt-6'>
         <Text className='text-[12px] text-neutral-400 font-semibold uppercase tracking-wider mb-2 ml-1'>
-          FAQ
+          {t('help.faq')}
         </Text>
         <View className='bg-white rounded-2xl px-4'>
-          {FAQS.map((faq, i) => (
+          {FAQS.map(({ q, a }) => ({ q: t(q), a: t(a) })).map((faq, i) => (
             <View
               key={faq.q}
               className={`py-4 ${i < FAQS.length - 1 ? 'border-b border-neutral-100' : ''}`}
@@ -71,23 +71,23 @@ export default function HelpSupportScreen() {
 
 const FAQS = [
   {
-    q: 'How do I add a transaction?',
-    a: 'Tap the + button on the home screen or the bottom tab bar to quickly add a new transaction.',
+    q: 'help.q1',
+    a: 'help.a1',
   },
   {
-    q: 'How do I restore my subscription?',
-    a: 'Go to the paywall screen and tap "Restore Purchases" to restore a previously purchased subscription.',
+    q: 'help.q2',
+    a: 'help.a2',
   },
   {
-    q: 'Is my data backed up?',
-    a: 'Yes. All your data is securely synced to the cloud and available across your devices.',
+    q: 'help.q3',
+    a: 'help.a3',
   },
   {
-    q: 'How do I cancel my subscription?',
-    a: 'Go to Settings → Manage Subscription, or open the App Store → your Apple ID → Subscriptions.',
+    q: 'help.q4',
+    a: 'help.a4',
   },
   {
-    q: 'How do I delete my account?',
-    a: 'Go to Settings → Delete Account. This will permanently remove all your data.',
+    q: 'help.q5',
+    a: 'help.a5',
   },
 ];

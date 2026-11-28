@@ -2,7 +2,8 @@ import { useRef } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, TouchableWithoutFeedback, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useOnboardingStore } from '@/lib/stores/useOnboardingStore';
-import { getCurrencySymbol } from '@/lib/utils/currency';
+import { formatCurrencyCompact, getCurrencySymbol } from '@/lib/utils/currency';
+import { t } from '@/lib/i18n';
 
 interface SetBudgetProps {
   onNext: () => void;
@@ -27,12 +28,14 @@ export function SetBudget({ onNext, onBack }: SetBudgetProps) {
     Keyboard.dismiss();
   };
 
-  const formatPill = (val: number) => {
-    const sym = getCurrencySymbol(currency);
-    if (val >= 1000000) return `${sym}${val / 1000000}M`;
-    if (val >= 1000) return `${sym}${val / 1000}k`;
-    return `${sym}${val}`;
-  };
+  const formatPill = (val: number) => formatCurrencyCompact(val, currency);
+  // Quick picks that make sense for the chosen currency
+  const quickPicks =
+    currency === 'INR'
+      ? [5000, 10000, 50000, 100000, 500000]
+      : currency === 'JPY' || currency === 'KRW'
+        ? [50000, 100000, 150000, 200000, 300000]
+        : [500, 1000, 2000, 3000, 5000];
 
   return (
     <KeyboardAvoidingView
@@ -48,10 +51,10 @@ export function SetBudget({ onNext, onBack }: SetBudgetProps) {
                 <Feather name="arrow-left" size={20} color="#000" />
               </Pressable>
               <Text className="text-[28px] font-bold text-black">
-                Set a monthly budget
+                {t('onb.budgetTitle')}
               </Text>
               <Text className="text-neutral-400 text-[15px] mt-2">
-                How much do you plan to spend each month?
+                {t('onb.budgetBody')}
               </Text>
             </View>
 
@@ -74,12 +77,12 @@ export function SetBudget({ onNext, onBack }: SetBudgetProps) {
                   className="text-[48px] font-bold text-black min-w-[40px]"
                 />
               </View>
-              <Text className="text-neutral-400 text-[14px] text-center mt-2">per month</Text>
+              <Text className="text-neutral-400 text-[14px] text-center mt-2">{t('onb.perMonth')}</Text>
             </Pressable>
 
             {/* Quick select pills */}
             <View className="flex-row justify-center gap-2 mt-6 px-6">
-              {[5000, 10000, 50000, 100000, 500000].map((val) => (
+              {quickPicks.map((val) => (
                 <Pressable
                   key={val}
                   onPress={() => handleQuickPick(val)}
@@ -107,7 +110,7 @@ export function SetBudget({ onNext, onBack }: SetBudgetProps) {
               disabled={monthlyBudget <= 0}
               style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
             >
-              <Text className="text-white font-bold text-[16px]">Continue</Text>
+              <Text className="text-white font-bold text-[16px]">{t('common.continue')}</Text>
             </Pressable>
           </View>
         </View>

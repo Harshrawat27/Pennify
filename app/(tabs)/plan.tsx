@@ -2,7 +2,7 @@ import { api } from '@/convex/_generated/api';
 import { authClient } from '@/lib/auth-client';
 import { useAuthenticatedUserId } from '@/lib/hooks/useAuthenticatedUserId';
 import { useCachedCurrency } from '@/lib/hooks/useCachedCurrency';
-import { formatCurrencyCompact } from '@/lib/utils/currency';
+import { formatCurrency, formatCurrencyCompact, getCurrencySymbol, parseAmount } from '@/lib/utils/currency';
 import { currentMonth, formatDateShort } from '@/lib/utils/date';
 import { Feather } from '@expo/vector-icons';
 import { useMutation, useQuery } from 'convex/react';
@@ -17,6 +17,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { defaultName, t } from '@/lib/i18n';
+import { Trans } from 'react-i18next';
 function monthsUntil(dateStr: string): number {
   const today = new Date();
   const due = new Date(dateStr);
@@ -69,7 +71,7 @@ export default function PlanScreen() {
 
   async function handleContribute() {
     if (!userId || !contributionGoalId) return;
-    const amount = parseFloat(contributionAmount);
+    const amount = parseAmount(contributionAmount);
     if (!amount || amount <= 0) return;
     await addContribution({
       userId,
@@ -82,14 +84,14 @@ export default function PlanScreen() {
 
   function handleDelete(goal: any) {
     Alert.alert(
-      'Delete Goal',
+      t('plan.deleteGoal'),
       goal.saved > 0
-        ? `${formatCurrencyCompact(goal.saved, currency)} saved will be refunded back to your balance.`
-        : `"${goal.name}" will be permanently deleted.`,
+        ? t('plan.deleteGoalRefund', { amount: formatCurrencyCompact(goal.saved, currency) })
+        : t('plan.deleteGoalPermanent', { name: goal.name }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('common.delete'),
           style: 'destructive',
           onPress: () => removeGoal({ id: goal._id, userId: userId! }),
         },
@@ -100,12 +102,12 @@ export default function PlanScreen() {
   function handleMarkPaid(goal: any) {
     if (!userId) return;
     Alert.alert(
-      'Mark as Paid',
-      `This will create a transaction for ${formatCurrencyCompact(goal.target, currency)} tagged "Paid from Goal" and reset the goal savings to ₹0 for next year.`,
+      t('plan.markAsPaid'),
+      t('plan.markAsPaidBody', { amount: formatCurrencyCompact(goal.target, currency), zero: formatCurrency(0, currency), tag: defaultName('Paid from savings goal') }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Mark as Paid',
+          text: t('plan.markAsPaid'),
           onPress: () => markPaid({ id: goal._id, userId }),
         },
       ]
@@ -115,10 +117,10 @@ export default function PlanScreen() {
   function handleMarkComplete(goal: any) {
     const pct = goal.target > 0 ? (goal.saved / goal.target) * 100 : 0;
     if (pct < 100) return;
-    Alert.alert('Goal Achieved!', `Mark "${goal.name}" as completed?`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('plan.goalAchieved'), t('plan.markCompleted', { name: goal.name }), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Complete',
+        text: t('plan.complete'),
         onPress: () => markCompleted({ id: goal._id }),
       },
     ]);
@@ -134,14 +136,14 @@ export default function PlanScreen() {
         {/* Header */}
         <View className='px-6 pt-4 pb-2'>
           <Text className='text-[22px] font-bold text-black tracking-tight'>
-            Plan
+            {t('tabs.plan')}
           </Text>
         </View>
 
         {/* ── BUDGETS SECTION ── */}
         <View className='px-6 mt-4'>
           <View className='flex-row items-center justify-between mb-3'>
-            <Text className='text-[17px] font-bold text-black'>Budgets</Text>
+            <Text className='text-[17px] font-bold text-black'>{t('plan.budgets')}</Text>
             <Pressable
               onPress={() => router.push('/add-budget')}
               className='w-8 h-8 rounded-full bg-white items-center justify-center'
@@ -156,10 +158,10 @@ export default function PlanScreen() {
                 <Feather name='sliders' size={20} color='#A3A3A3' />
               </View>
               <Text className='text-[14px] font-semibold text-black'>
-                No budgets set
+                {t('plan.noBudgets')}
               </Text>
               <Text className='text-neutral-400 text-[12px] mt-1 text-center'>
-                Tap + to set a spending limit per category
+                {t('plan.noBudgetsHint')}
               </Text>
             </View>
           ) : (
@@ -185,7 +187,7 @@ export default function PlanScreen() {
                 : null;
               const parentColor = (b as any).parentColor ?? '#6B7280';
               const parentIcon = (b as any).parentIcon ?? 'tag';
-              const parentName = (b as any).parentName ?? 'Unknown';
+              const parentName = defaultName((b as any).parentName) || t('common.unknown');
 
               return (
                 <View key={b._id} className='bg-white rounded-2xl p-4 mb-3'>
@@ -215,7 +217,7 @@ export default function PlanScreen() {
                             className='text-[11px] font-medium'
                             style={{ color: delta > 0 ? '#EF4444' : '#16A34A' }}
                           >
-                            {Math.abs(delta)}% vs last month
+                            {t('home.vsLastMonth', { percent: Math.abs(delta) })}
                           </Text>
                         </View>
                       )}
@@ -226,7 +228,7 @@ export default function PlanScreen() {
                           {formatCurrencyCompact(b.spent, currency)}
                         </Text>
                         <Text className='text-[11px] text-neutral-400'>
-                          of {formatCurrencyCompact(b.limitAmount, currency)}
+                          {t('plan.ofAmount', { amount: formatCurrencyCompact(b.limitAmount, currency) })}
                         </Text>
                       </View>
                       <Pressable
@@ -254,8 +256,7 @@ export default function PlanScreen() {
                   </View>
                   {isOver && (
                     <Text className='text-[11px] text-red-500 font-medium mt-1.5'>
-                      Over budget by{' '}
-                      {formatCurrencyCompact(b.spent - b.limitAmount, currency)}
+                      {t('plan.overBudgetBy', { amount: formatCurrencyCompact(b.spent - b.limitAmount, currency) })}
                     </Text>
                   )}
                 </View>
@@ -266,7 +267,7 @@ export default function PlanScreen() {
 
         {/* ── GOALS SECTION ── */}
         <View className='px-6 mt-6 flex-row justify-between items-center mb-2'>
-          <Text className='text-[17px] font-bold text-black'>Goals</Text>
+          <Text className='text-[17px] font-bold text-black'>{t('plan.goals')}</Text>
           <Pressable
             onPress={() => router.push('/add-goal')}
             className='w-8 h-8 rounded-full bg-white items-center justify-center'
@@ -283,10 +284,10 @@ export default function PlanScreen() {
                 <Feather name='target' size={28} color='#A3A3A3' />
               </View>
               <Text className='text-[15px] font-semibold text-black'>
-                No goals yet
+                {t('plan.noGoals')}
               </Text>
               <Text className='text-neutral-400 text-[13px] mt-1 text-center'>
-                Tap + to create your first saving goal
+                {t('plan.noGoalsHint')}
               </Text>
             </View>
           ) : (
@@ -310,7 +311,7 @@ export default function PlanScreen() {
                     <View className='bg-red-50 rounded-xl px-3 py-2.5 mb-4 flex-row items-center gap-2'>
                       <Feather name='alert-circle' size={14} color='#EF4444' />
                       <Text className='flex-1 text-[12px] text-red-500 font-medium'>
-                        Payment due — top up your goal and mark as paid
+                        {t('plan.paymentDue')}
                       </Text>
                     </View>
                   )}
@@ -331,13 +332,13 @@ export default function PlanScreen() {
                         {isSinkingFund && (
                           <View className='bg-neutral-100 px-2 py-0.5 rounded-full'>
                             <Text className='text-[10px] font-medium text-neutral-400'>
-                              Yearly
+                              {t('plan.yearly')}
                             </Text>
                           </View>
                         )}
                       </View>
                       <Text className='text-[12px] text-neutral-400 mt-0.5'>
-                        {pct}% saved
+                        {t('plan.percentSaved', { percent: pct })}
                       </Text>
                     </View>
                     <View className='items-end'>
@@ -345,7 +346,7 @@ export default function PlanScreen() {
                         {formatCurrencyCompact(g.saved, currency)}
                       </Text>
                       <Text className='text-[12px] text-neutral-400'>
-                        of {formatCurrencyCompact(g.target, currency)}
+                        {t('plan.ofAmount', { amount: formatCurrencyCompact(g.target, currency) })}
                       </Text>
                     </View>
                   </View>
@@ -369,14 +370,12 @@ export default function PlanScreen() {
                       <View className='mt-3 flex-row items-center gap-1.5'>
                         <Feather name='trending-up' size={12} color='#A3A3A3' />
                         <Text className='text-[12px] text-neutral-400'>
-                          Save{' '}
-                          <Text className='font-semibold text-black'>
-                            {formatCurrencyCompact(monthlyNeeded, currency)}/mo
-                          </Text>
-                          {months > 0
-                            ? ` for ${months} month${months !== 1 ? 's' : ''}`
-                            : ''}{' '}
-                          to hit your target
+                          <Trans
+                            i18nKey={months > 0 ? 'plan.saveMonthly' : 'plan.saveMonthlyNoMonths'}
+                            count={months}
+                            values={{ amount: formatCurrencyCompact(monthlyNeeded, currency) }}
+                            components={{ b: <Text className='font-semibold text-black' /> }}
+                          />
                         </Text>
                       </View>
                     )}
@@ -385,7 +384,7 @@ export default function PlanScreen() {
                     <View className='mt-3 flex-row items-center gap-1.5'>
                       <Feather name='check-circle' size={12} color='#059669' />
                       <Text className='text-[12px] text-emerald-600 font-medium'>
-                        Fully funded — ready to pay
+                        {t('plan.fullyFunded')}
                       </Text>
                     </View>
                   )}
@@ -400,7 +399,7 @@ export default function PlanScreen() {
                       >
                         <Feather name='check' size={14} color='#fff' />
                         <Text className='text-white text-[13px] font-semibold'>
-                          Mark as Paid
+                          {t('plan.markAsPaid')}
                         </Text>
                       </Pressable>
                     ) : (
@@ -415,7 +414,7 @@ export default function PlanScreen() {
                         >
                           <Feather name='plus' size={14} color='#fff' />
                           <Text className='text-white text-[13px] font-semibold'>
-                            Add money
+                            {t('plan.addMoney')}
                           </Text>
                         </Pressable>
 
@@ -441,7 +440,7 @@ export default function PlanScreen() {
                                 color: isComplete ? g.color : '#D4D4D4',
                               }}
                             >
-                              Complete
+                              {t('plan.complete')}
                             </Text>
                           </Pressable>
                         )}
@@ -458,7 +457,7 @@ export default function PlanScreen() {
                               className='text-[13px] font-semibold'
                               style={{ color: g.color }}
                             >
-                              Pay Now
+                              {t('plan.payNow')}
                             </Text>
                           </Pressable>
                         )}
@@ -491,7 +490,7 @@ export default function PlanScreen() {
         {completedGoals.length > 0 && (
           <View className='px-6 mt-6'>
             <Text className='text-[17px] font-bold text-black mb-3'>
-              Achieved
+              {t('plan.achieved')}
             </Text>
             {completedGoals.map((g) => (
               <View
@@ -510,7 +509,7 @@ export default function PlanScreen() {
                   </Text>
                   {g.completedAt ? (
                     <Text className='text-[12px] text-neutral-400 mt-0.5'>
-                      Completed on {formatDateShort(g.completedAt)}
+                      {t('plan.completedOn', { date: formatDateShort(g.completedAt) })}
                     </Text>
                   ) : null}
                 </View>
@@ -541,7 +540,7 @@ export default function PlanScreen() {
         <View className='flex-1 bg-neutral-50'>
           <View className='px-6 pt-5 pb-4 flex-row justify-between items-center border-b border-neutral-100'>
             <Text className='text-[18px] font-bold text-black'>
-              Contribution History
+              {t('plan.contributionHistory')}
             </Text>
             <Pressable onPress={() => setHistoryGoalId(null)}>
               <Feather name='x' size={20} color='#000' />
@@ -565,8 +564,7 @@ export default function PlanScreen() {
                   {historyGoal.name}
                 </Text>
                 <Text className='text-[12px] text-neutral-400'>
-                  {formatCurrencyCompact(historyGoal.saved, currency)} saved of{' '}
-                  {formatCurrencyCompact(historyGoal.target, currency)}
+                  {t('plan.savedOf', { saved: formatCurrencyCompact(historyGoal.saved, currency), target: formatCurrencyCompact(historyGoal.target, currency) })}
                 </Text>
               </View>
             </View>
@@ -583,7 +581,7 @@ export default function PlanScreen() {
           >
             {contributions === undefined ? (
               <View className='items-center py-12'>
-                <Text className='text-neutral-400 text-[14px]'>Loading...</Text>
+                <Text className='text-neutral-400 text-[14px]'>{t('common.loading')}</Text>
               </View>
             ) : contributions.length === 0 ? (
               <View className='items-center py-16'>
@@ -591,10 +589,10 @@ export default function PlanScreen() {
                   <Feather name='clock' size={22} color='#A3A3A3' />
                 </View>
                 <Text className='text-[15px] font-semibold text-black'>
-                  No contributions yet
+                  {t('plan.noContributions')}
                 </Text>
                 <Text className='text-neutral-400 text-[13px] mt-1'>
-                  Add money to this goal to see history
+                  {t('plan.noContributionsHint')}
                 </Text>
               </View>
             ) : (
@@ -630,7 +628,7 @@ export default function PlanScreen() {
       >
         <View className='flex-1 bg-neutral-50'>
           <View className='px-6 pt-5 pb-4 flex-row justify-between items-center border-b border-neutral-100'>
-            <Text className='text-[18px] font-bold text-black'>Add Money</Text>
+            <Text className='text-[18px] font-bold text-black'>{t('plan.addMoneyTitle')}</Text>
             <Pressable onPress={() => setContributionGoalId(null)}>
               <Feather name='x' size={20} color='#000' />
             </Pressable>
@@ -655,19 +653,18 @@ export default function PlanScreen() {
                     {selectedGoal.name}
                   </Text>
                   <Text className='text-[13px] text-neutral-400'>
-                    {formatCurrencyCompact(selectedGoal.saved, currency)} saved
-                    of {formatCurrencyCompact(selectedGoal.target, currency)}
+                    {t('plan.savedOf', { saved: formatCurrencyCompact(selectedGoal.saved, currency), target: formatCurrencyCompact(selectedGoal.target, currency) })}
                   </Text>
                 </View>
               </View>
 
               {/* Amount input */}
               <Text className='text-[13px] text-neutral-500 mb-2 font-medium'>
-                Amount to save
+                {t('plan.amountToSave')}
               </Text>
               <View className='bg-white rounded-2xl px-4 py-3 flex-row items-center gap-2 mb-6'>
                 <Text className='text-[20px] text-neutral-300 font-medium'>
-                  {currency}
+                  {getCurrencySymbol(currency)}
                 </Text>
                 <TextInput
                   value={contributionAmount}
@@ -685,7 +682,7 @@ export default function PlanScreen() {
                 className='bg-black rounded-2xl py-4 items-center'
               >
                 <Text className='text-white text-[15px] font-bold'>
-                  Save to Goal
+                  {t('plan.saveToGoal')}
                 </Text>
               </Pressable>
             </View>

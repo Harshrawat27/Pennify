@@ -1,5 +1,6 @@
 import { Image, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { t } from '@/lib/i18n';
 
 interface GetStartedProps {
   onNext: () => void;
@@ -37,13 +38,13 @@ export function GetStarted({ onNext, onSignIn }: GetStartedProps) {
           style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
         >
           <Text className="text-black text-[16px] font-semibold">
-            Get Started
+            {t('onb.getStarted')}
           </Text>
         </Pressable>
 
         <Pressable onPress={onSignIn}>
           <Text className="text-neutral-500 text-[14px] text-center">
-            Already have an account? Sign In
+            {t('onb.haveAccount')}
           </Text>
         </Pressable>
       </View>

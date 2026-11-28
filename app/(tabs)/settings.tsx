@@ -27,6 +27,8 @@ import {
   View,
 } from 'react-native';
 import Purchases, { PurchasesPackage } from 'react-native-purchases';
+import { LANGUAGE_NAMES, getLanguageSetting, t } from '@/lib/i18n';
+import Constants from 'expo-constants';
 
 const WAS_AUTHENTICATED_KEY = 'spendler_was_authenticated';
 const STORED_USER_ID_KEY = 'spendler_user_id';
@@ -40,19 +42,19 @@ type SettingRow = {
   onPress?: () => void;
 };
 
-const ABOUT_SETTINGS: SettingRow[] = [
+const getAboutSettings = (): SettingRow[] => [
   {
     icon: 'help-circle',
-    label: 'Help & Support',
+    label: t('settings.helpSupport'),
     onPress: () => router.push('/help-support'),
   },
   {
     icon: 'star',
-    label: 'Rate the App',
+    label: t('settings.rateApp'),
     onPress: () =>
       Linking.openURL('https://apps.apple.com/us/app/spendler/id6760784989'),
   },
-  { icon: 'info', label: 'Version', value: '1.0.2' },
+  { icon: 'info', label: t('settings.version'), value: Constants.expoConfig?.version ?? '' },
 ];
 
 function SettingItem({ item, isLast }: { item: SettingRow; isLast: boolean }) {
@@ -162,11 +164,11 @@ export default function SettingsScreen() {
         void scheduleDailyReminder(prefs?.dailyReminder ?? true);
       } else {
         Alert.alert(
-          'Notifications Blocked',
-          'Please enable notifications for Spendler in your device settings.',
+          t('settings.notificationsBlockedTitle'),
+          t('settings.notificationsBlockedBody'),
           [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Open Settings', onPress: () => Linking.openSettings() },
+            { text: t('common.cancel'), style: 'cancel' },
+            { text: t('settings.openSettings'), onPress: () => Linking.openSettings() },
           ]
         );
       }
@@ -176,18 +178,27 @@ export default function SettingsScreen() {
     }
   };
 
-  const userName = session?.user?.name ?? 'Spendler User';
-  const userEmail = session?.user?.email ?? 'Synced to cloud';
+  const [languageLabel, setLanguageLabel] = useState('');
+  useEffect(() => {
+    getLanguageSetting().then((s) => {
+      if (s === 'system') setLanguageLabel(t('settings.languageSystem'));
+      else if (s === 'pseudo') setLanguageLabel('Pseudo');
+      else setLanguageLabel(LANGUAGE_NAMES[s]);
+    });
+  }, []);
+
+  const userName = session?.user?.name ?? t('settings.defaultUserName');
+  const userEmail = session?.user?.email ?? t('settings.syncedToCloud');
 
   const generalSettings: SettingRow[] = [
     {
       icon: 'zap',
-      label: 'Ask Penny',
+      label: t('settings.askPenny'),
       onPress: () => router.push('/finance-chat'),
     },
     {
       icon: 'award',
-      label: 'Plans & Pricing',
+      label: t('settings.plansPricing'),
       onPress: () => router.push('/paywall'),
     },
     ...(prefs?.subscriptionStatus === 'monthly' ||
@@ -195,7 +206,7 @@ export default function SettingsScreen() {
       ? [
           {
             icon: 'award' as const,
-            label: 'Manage Subscription',
+            label: t('settings.manageSubscription'),
             onPress: () =>
               Linking.openURL('https://apps.apple.com/account/subscriptions'),
           },
@@ -203,50 +214,57 @@ export default function SettingsScreen() {
       : []),
     {
       icon: 'users',
-      label: 'People & Debts',
+      label: t('settings.peopleDebts'),
       onPress: () => router.push('/people'),
     },
     {
       icon: 'dollar-sign',
-      label: 'Currency',
+      label: t('settings.currency'),
       value: currencyLabel,
       onPress: () => router.push('/currency-picker'),
     },
     {
+      icon: 'globe',
+      label: t('settings.language'),
+      value: languageLabel,
+      // '/language' is a new route; typed-route types regenerate on the next `expo start`
+      onPress: () => router.push('/language' as any),
+    },
+    {
       icon: 'credit-card',
-      label: 'Accounts',
+      label: t('settings.accounts'),
       onPress: () => router.push('/accounts'),
     },
     {
       icon: 'repeat',
-      label: 'Subscriptions',
+      label: t('settings.subscriptions'),
       onPress: () => router.push('/subscriptions'),
     },
     {
       icon: 'tag',
-      label: 'Categories',
+      label: t('settings.categories'),
       onPress: () => router.push('/categories'),
     },
     {
       icon: 'sliders',
-      label: 'Monthly Budget',
+      label: t('settings.monthlyBudget'),
       onPress: () => router.push('/monthly-budget'),
     },
     {
       icon: 'zap',
-      label: 'Smart Rules',
+      label: t('settings.smartRules'),
       onPress: () => router.push('/smart-rules'),
     },
     {
       icon: 'trending-up',
-      label: 'Track Income',
+      label: t('settings.trackIncome'),
       toggle: true,
       toggleValue: trackIncome,
       onToggle: handleToggleTrackIncome,
     },
     {
       icon: 'bell',
-      label: 'Notifications',
+      label: t('settings.notifications'),
       toggle: true,
       toggleValue: notificationsOn,
       onToggle: handleToggleNotifications,
@@ -311,7 +329,7 @@ export default function SettingsScreen() {
       {/* Header */}
       <View className='px-6 pt-4 pb-2'>
         <Text className='text-[22px] font-bold text-black tracking-tight'>
-          Settings
+          {t('settings.title')}
         </Text>
       </View>
 
@@ -344,28 +362,28 @@ export default function SettingsScreen() {
             <View>
               <Text className='text-white font-bold text-[14px]'>
                 {prefs?.subscriptionStatus === 'monthly'
-                  ? 'Switch to Yearly'
-                  : 'Upgrade to Pro'}
+                  ? t('settings.switchToYearly')
+                  : t('settings.upgradeToPro')}
               </Text>
               <Text className='text-neutral-500 text-[12px] mt-0.5'>
                 {prefs?.subscriptionStatus === 'monthly'
-                  ? `Save ${discountPercent}% with an annual plan`
-                  : 'Unlimited budgets & insights'}
+                  ? t('settings.saveWithAnnual', { percent: discountPercent })
+                  : t('settings.unlimitedBudgetsInsights')}
               </Text>
             </View>
           </View>
           <View className='bg-white rounded-full px-4 py-2'>
             <Text className='text-black text-[12px] font-bold'>
               {prefs?.subscriptionStatus === 'monthly'
-                ? `Save ${discountPercent}%`
-                : 'Go Pro'}
+                ? t('settings.savePercent', { percent: discountPercent })
+                : t('settings.goPro')}
             </Text>
           </View>
         </Pressable>
       )}
 
-      <SettingGroup title='General' items={generalSettings} />
-      <SettingGroup title='About' items={ABOUT_SETTINGS} />
+      <SettingGroup title={t('settings.general')} items={generalSettings} />
+      <SettingGroup title={t('settings.about')} items={getAboutSettings()} />
 
       {/* Logout */}
       <View className='mx-6 mt-6'>
@@ -374,7 +392,7 @@ export default function SettingsScreen() {
           className='bg-white rounded-2xl py-4 items-center'
         >
           <Text className='text-red-500 font-semibold text-[14px]'>
-            Log Out
+            {t('settings.logOut')}
           </Text>
         </Pressable>
       </View>
@@ -390,17 +408,17 @@ export default function SettingsScreen() {
             <ActivityIndicator size='small' color='#EF4444' />
           ) : null}
           <Text className='text-red-500 font-semibold text-[14px]'>
-            {isDeleting ? 'Deleting...' : 'Delete Account'}
+            {isDeleting ? t('settings.deleting') : t('settings.deleteAccount')}
           </Text>
         </Pressable>
       </View>
 
       <ConfirmationDialog
         visible={showDeleteDialog}
-        title='Delete Account'
-        message='This will permanently delete your account and all your data. This action cannot be undone.'
-        confirmLabel='Delete'
-        cancelLabel='Keep Account'
+        title={t('settings.deleteAccount')}
+        message={t('settings.deleteAccountBody')}
+        confirmLabel={t('common.delete')}
+        cancelLabel={t('settings.keepAccount')}
         destructive
         onConfirm={handleDeleteAccount}
         onCancel={() => setShowDeleteDialog(false)}

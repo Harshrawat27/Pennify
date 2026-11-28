@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import { t } from '@/lib/i18n';
 
 // Configure how notifications appear when app is in foreground
 Notifications.setNotificationHandler({
@@ -51,8 +52,8 @@ export async function scheduleDailyReminder(enabled: boolean): Promise<void> {
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: 'Log your expenses',
-      body: "Don't forget to track today's spending!",
+      title: t('notif.dailyTitle'),
+      body: t('notif.dailyBody'),
       data: { type: 'daily_reminder' },
       ...(Platform.OS === 'android' && { channelId: 'reminders' }),
     },
@@ -81,8 +82,8 @@ export async function scheduleWeeklyReport(enabled: boolean): Promise<void> {
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: 'Weekly spending report',
-      body: 'Check how your week went!',
+      title: t('notif.weeklyTitle'),
+      body: t('notif.weeklyBody'),
       data: { type: 'weekly_report' },
       ...(Platform.OS === 'android' && { channelId: 'reminders' }),
     },
@@ -106,9 +107,9 @@ export async function scheduleRecurringReminder(paymentId: string, name: string,
   await Notifications.scheduleNotificationAsync({
     identifier: `recurring_${paymentId}`,
     content: {
-      title: `${name} renews tomorrow`,
-      body: `Your ${name} subscription will be charged tomorrow.`,
-      data: { type: 'recurring_reminder', paymentId },
+      title: t('notif.renewTitle', { name }),
+      body: t('notif.renewBody', { name }),
+      data: { type: 'recurring_reminder', paymentId, name, billingDay },
       ...(Platform.OS === 'android' && { channelId: 'reminders' }),
     },
     trigger: {
@@ -137,4 +138,26 @@ export async function cancelRecurringReminder(paymentId: string): Promise<void> 
  */
 export async function cancelAllNotifications(): Promise<void> {
   await Notifications.cancelAllScheduledNotificationsAsync();
+}
+
+/**
+ * After the app language changes, re-create already scheduled reminders so
+ * their text is in the new language. Only touches reminders that exist.
+ */
+export async function relocalizeScheduledNotifications(): Promise<void> {
+  try {
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    const types = new Set(scheduled.map((n) => n.content.data?.type));
+    if (types.has('daily_reminder')) await scheduleDailyReminder(true);
+    if (types.has('weekly_report')) await scheduleWeeklyReport(true);
+    for (const n of scheduled) {
+      const d = n.content.data as any;
+      if (d?.type === 'recurring_reminder' && d.paymentId && d.name && d.billingDay) {
+        await cancelRecurringReminder(String(d.paymentId));
+        await scheduleRecurringReminder(String(d.paymentId), String(d.name), Number(d.billingDay));
+      }
+    }
+  } catch {
+    // ignore — reminders keep their old text
+  }
 }

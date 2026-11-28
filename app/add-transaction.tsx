@@ -5,7 +5,7 @@ import { useCachedAccounts } from '@/lib/hooks/useCachedAccounts';
 import { useCachedCurrency } from '@/lib/hooks/useCachedCurrency';
 import { enqueue, type QueuedTransaction } from '@/lib/offlineQueue';
 import { usePendingStore } from '@/lib/stores/usePendingStore';
-import { getCurrencySymbol } from '@/lib/utils/currency';
+import { getCurrencySymbol, parseAmount } from '@/lib/utils/currency';
 import { localDateString } from '@/lib/utils/date';
 import { Feather } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -30,6 +30,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { currentLanguage, defaultName, t } from '@/lib/i18n';
 
 const STORED_USER_ID_KEY = 'spendler_user_id';
 const TX_COUNT_KEY = 'spendler_tx_count';
@@ -116,8 +117,8 @@ export default function AddTransactionScreen() {
     const net = await NetInfo.fetch();
     if (!net.isConnected || !net.isInternetReachable) {
       Alert.alert(
-        'No Internet Connection',
-        'An internet connection is required to scan receipts. Connect to the internet and try again.'
+        t('add.noInternetTitle'),
+        t('add.noInternetBody')
       );
       return;
     }
@@ -125,8 +126,8 @@ export default function AddTransactionScreen() {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== 'granted') {
       Alert.alert(
-        'Camera Permission',
-        'Camera access is needed to scan receipts.'
+        t('add.cameraTitle'),
+        t('add.cameraBody')
       );
       return;
     }
@@ -162,6 +163,8 @@ export default function AddTransactionScreen() {
         body: JSON.stringify({
           imageBase64: compressed.base64,
           mimeType: 'image/jpeg',
+          // Lets the scanner write the note in the user's language
+          language: currentLanguage(),
         }),
       });
 
@@ -184,8 +187,8 @@ export default function AddTransactionScreen() {
     } catch (err) {
       console.error('[ScanReceipt]', err);
       Alert.alert(
-        'Scan Failed',
-        'Could not read the receipt. Please fill in the details manually.'
+        t('add.scanFailedTitle'),
+        t('add.scanFailedBody')
       );
       setReceiptPreview('');
     } finally {
@@ -194,7 +197,7 @@ export default function AddTransactionScreen() {
   };
 
   const handleSave = async () => {
-    const numAmount = parseFloat(amount);
+    const numAmount = parseAmount(amount);
     if (
       !title.trim() ||
       isNaN(numAmount) ||
@@ -221,7 +224,7 @@ export default function AddTransactionScreen() {
       date: today,
       categoryId: '',
       accountId: effectiveAccountId,
-      categoryName: 'Categorizing…',
+      categoryName: t('add.categorizing'),
       categoryIcon: 'tag',
       accountName: selectedAccount?.name ?? '',
       accountIcon: selectedAccount?.icon ?? 'credit-card',
@@ -265,7 +268,7 @@ export default function AddTransactionScreen() {
           <Feather name='x' size={18} color='#000' />
         </Pressable>
         <Text className='text-[16px] font-bold text-black'>
-          Add Transaction
+          {t('add.title')}
         </Text>
         <View className='flex-row items-center gap-2'>
           <Pressable
@@ -304,7 +307,7 @@ export default function AddTransactionScreen() {
             <View className='mx-5 mb-3 bg-black rounded-xl px-4 py-3 flex-row items-center gap-3'>
               <ActivityIndicator size='small' color='#fff' />
               <Text className='text-white text-[13px] font-medium'>
-                Reading receipt with AI…
+                {t('add.readingReceipt')}
               </Text>
             </View>
           )}
@@ -319,10 +322,10 @@ export default function AddTransactionScreen() {
               />
               <View className='flex-1'>
                 <Text className='text-[12px] font-semibold text-black'>
-                  Receipt scanned
+                  {t('add.receiptScanned')}
                 </Text>
                 <Text className='text-[11px] text-neutral-400 mt-0.5'>
-                  Review and edit details below
+                  {t('add.reviewDetails')}
                 </Text>
               </View>
               <Pressable onPress={handleScan}>
@@ -341,7 +344,7 @@ export default function AddTransactionScreen() {
                 <Text
                   className={`text-[13px] font-semibold ${isExpense ? 'text-white' : 'text-neutral-400'}`}
                 >
-                  Expense
+                  {t('common.expense')}
                 </Text>
               </Pressable>
               <Pressable
@@ -351,7 +354,7 @@ export default function AddTransactionScreen() {
                 <Text
                   className={`text-[13px] font-semibold ${!isExpense ? 'text-white' : 'text-neutral-400'}`}
                 >
-                  Income
+                  {t('common.income')}
                 </Text>
               </Pressable>
             </View>
@@ -435,7 +438,7 @@ export default function AddTransactionScreen() {
                 ref={titleRef}
                 value={title}
                 onChangeText={setTitle}
-                placeholder='What was it? e.g. Coffee, Salary'
+                placeholder={t('add.titlePlaceholder')}
                 placeholderTextColor='#D4D4D4'
                 className='flex-1 text-[15px] text-black'
               />
@@ -473,7 +476,7 @@ export default function AddTransactionScreen() {
                     ref={noteRef}
                     value={note}
                     onChangeText={setNote}
-                    placeholder='Add a note...'
+                    placeholder={t('add.notePlaceholder')}
                     placeholderTextColor='#D4D4D4'
                     className='text-[14px] text-black'
                     multiline
@@ -486,10 +489,10 @@ export default function AddTransactionScreen() {
           {/* Account picker */}
           <View className='mx-5 mt-3 bg-white rounded-2xl px-5 py-4'>
             <Text className='text-[11px] text-neutral-400 font-semibold uppercase tracking-wider mb-3'>
-              Account
+              {t('add.account')}
             </Text>
             {accounts.length === 0 ? (
-              <Text className='text-neutral-300 text-[14px]'>Loading…</Text>
+              <Text className='text-neutral-300 text-[14px]'>{t('common.loading')}</Text>
             ) : (
               <View className='flex-row flex-wrap gap-2'>
                 {accounts.map((acc) => (
@@ -514,7 +517,7 @@ export default function AddTransactionScreen() {
                           : 'text-black'
                       }`}
                     >
-                      {acc.name}
+                      {defaultName(acc.name)}
                     </Text>
                   </Pressable>
                 ))}
@@ -526,7 +529,7 @@ export default function AddTransactionScreen() {
           <View className='mx-5 mt-2.5 flex-row items-center gap-1.5'>
             <Feather name='zap' size={11} color='#A3A3A3' />
             <Text className='text-[11px] text-neutral-400'>
-              Category will be assigned automatically using AI
+              {t('add.autoCategory')}
             </Text>
           </View>
         </ScrollView>
@@ -541,7 +544,7 @@ export default function AddTransactionScreen() {
             <Text
               className={`font-bold text-[16px] ${canSave ? 'text-white' : 'text-neutral-400'}`}
             >
-              Save Transaction
+              {t('add.save')}
             </Text>
           </Pressable>
         </View>

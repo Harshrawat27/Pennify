@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { t } from '@/lib/i18n';
 
 interface MotivationalProps {
   onFinish: () => void;
@@ -24,11 +25,11 @@ export function Motivational({ onFinish, onBack }: MotivationalProps) {
           </View>
 
           <Text className="text-[28px] font-bold text-black text-center">
-            You're all set!
+            {t('onb.allSet')}
           </Text>
 
           <Text className="text-neutral-400 text-[16px] mt-4 text-center leading-6">
-            Great choices! Now let's create your account so your data is safely backed up and synced across devices.
+            {t('onb.allSetBody')}
           </Text>
 
           <View className="mt-10 gap-4 w-full">
@@ -37,7 +38,7 @@ export function Motivational({ onFinish, onBack }: MotivationalProps) {
                 <Feather name="shield" size={18} color="#000" />
               </View>
               <Text className="text-[14px] text-black font-medium flex-1">
-                Your data is saved locally
+                {t('onb.savedLocally')}
               </Text>
             </View>
 
@@ -46,7 +47,7 @@ export function Motivational({ onFinish, onBack }: MotivationalProps) {
                 <Feather name="refresh-cw" size={18} color="#000" />
               </View>
               <Text className="text-[14px] text-black font-medium flex-1">
-                Sign in to sync across devices
+                {t('onb.signInSync')}
               </Text>
             </View>
 
@@ -55,7 +56,7 @@ export function Motivational({ onFinish, onBack }: MotivationalProps) {
                 <Feather name="lock" size={18} color="#000" />
               </View>
               <Text className="text-[14px] text-black font-medium flex-1">
-                Your data stays private and encrypted
+                {t('onb.privateEncrypted')}
               </Text>
             </View>
           </View>
@@ -70,7 +71,7 @@ export function Motivational({ onFinish, onBack }: MotivationalProps) {
           style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
         >
           <Text className="text-white font-bold text-[16px]">
-            Create Account
+            {t('onb.createAccount')}
           </Text>
         </Pressable>
       </View>

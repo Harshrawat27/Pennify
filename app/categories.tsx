@@ -16,6 +16,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { defaultName, t } from '@/lib/i18n';
+import { Trans } from 'react-i18next';
 
 export default function CategoriesScreen() {
   const { data: session } = authClient.useSession();
@@ -62,12 +64,12 @@ export default function CategoriesScreen() {
 
   const handleDelete = (id: string, name: string) => {
     Alert.alert(
-      'Delete Category',
-      `Delete "${name}"? This won't affect existing transactions.`,
+      t('categories.deleteTitle'),
+      t('categories.deleteBody', { name: defaultName(name) }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('common.delete'),
           style: 'destructive',
           onPress: () => void removeCategory({ id: id as any }),
         },
@@ -87,7 +89,7 @@ export default function CategoriesScreen() {
             >
               <Feather name='arrow-left' size={20} color='#000' />
             </Pressable>
-            <Text className='text-[20px] font-bold text-black'>Categories</Text>
+            <Text className='text-[20px] font-bold text-black'>{t('settings.categories')}</Text>
           </View>
           <Pressable
             onPress={() => setShowAdd(true)}
@@ -113,7 +115,7 @@ export default function CategoriesScreen() {
                     style={{ backgroundColor: color }}
                   />
                   <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider'>
-                    {parent.name}
+                    {defaultName(parent.name)}
                   </Text>
                 </View>
                 <View className='bg-white rounded-2xl px-4'>
@@ -137,13 +139,13 @@ export default function CategoriesScreen() {
                         />
                       </View>
                       <Text className='flex-1 text-[14px] font-medium text-black ml-3'>
-                        {cat.name}
+                        {defaultName(cat.name)}
                       </Text>
                       {!cat.isDefault ? (
                         <View className='flex-row items-center gap-2'>
                           <View className='bg-black px-2.5 py-1 rounded-full'>
                             <Text className='text-[10px] text-white font-medium'>
-                              Custom
+                              {t('categories.custom')}
                             </Text>
                           </View>
                           <Pressable
@@ -156,7 +158,7 @@ export default function CategoriesScreen() {
                       ) : (
                         <View className='bg-neutral-100 px-2.5 py-1 rounded-full'>
                           <Text className='text-[10px] text-neutral-400 font-medium'>
-                            Default
+                            {t('categories.default')}
                           </Text>
                         </View>
                       )}
@@ -173,7 +175,7 @@ export default function CategoriesScreen() {
               <View className='flex-row items-center gap-2 mb-2 ml-1'>
                 <View className='w-2 h-2 rounded-full bg-neutral-400' />
                 <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider'>
-                  My Categories
+                  {t('categories.myCategories')}
                 </Text>
               </View>
               <View className='bg-white rounded-2xl px-4'>
@@ -197,12 +199,12 @@ export default function CategoriesScreen() {
                         />
                       </View>
                       <Text className='flex-1 text-[14px] font-medium text-black ml-3'>
-                        {cat.name}
+                        {defaultName(cat.name)}
                       </Text>
                       <View className='flex-row items-center gap-2'>
                         <View className='bg-black px-2.5 py-1 rounded-full'>
                           <Text className='text-[10px] text-white font-medium'>
-                            Custom
+                            {t('categories.custom')}
                           </Text>
                         </View>
                         <Pressable
@@ -235,7 +237,7 @@ export default function CategoriesScreen() {
         >
           <View className='px-6 pt-5 pb-4 flex-row justify-between items-center border-b border-neutral-100'>
             <Text className='text-[18px] font-bold text-black'>
-              Add Category
+              {t('categories.addCategory')}
             </Text>
             <Pressable
               onPress={() => {
@@ -251,13 +253,13 @@ export default function CategoriesScreen() {
           <View className='px-6 pt-6'>
             {/* Name */}
             <Text className='text-[13px] font-medium text-neutral-500 mb-2'>
-              Category Name
+              {t('categories.categoryName')}
             </Text>
             <View className='bg-white rounded-2xl px-4 py-3.5 mb-6'>
               <TextInput
                 value={newName}
                 onChangeText={setNewName}
-                placeholder='e.g. Pet Care, Hobbies...'
+                placeholder={t('categories.namePlaceholder')}
                 placeholderTextColor='#D4D4D4'
                 className='text-[16px] text-black'
                 autoFocus
@@ -269,11 +271,11 @@ export default function CategoriesScreen() {
             {/* Parent group — optional */}
             <View className='flex-row items-center gap-2 mb-2'>
               <Text className='text-[13px] font-medium text-neutral-500'>
-                Group
+                {t('categories.group')}
               </Text>
               <View className='bg-neutral-200 rounded-full px-2 py-0.5'>
                 <Text className='text-[10px] font-semibold text-neutral-400 uppercase tracking-wide'>
-                  Optional
+                  {t('categories.optional')}
                 </Text>
               </View>
             </View>
@@ -287,11 +289,10 @@ export default function CategoriesScreen() {
                 style={{ marginTop: 1 }}
               />
               <Text className='flex-1 text-[12px] text-blue-500 leading-5'>
-                Grouping lets your spending reports roll up correctly — e.g.
-                "Boba Tea" under Food & Drink shows in the same pie slice as
-                Groceries and Restaurants.{' '}
-                <Text className='font-semibold'>Skip it</Text> and this becomes
-                its own standalone group.
+                <Trans
+                  i18nKey='categories.groupInfo'
+                  components={{ b: <Text className='font-semibold' /> }}
+                />
               </Text>
             </View>
 
@@ -316,7 +317,7 @@ export default function CategoriesScreen() {
                         selected ? 'text-white' : 'text-black'
                       }`}
                     >
-                      {parent.name}
+                      {defaultName(parent.name)}
                     </Text>
                   </Pressable>
                 );
@@ -331,7 +332,7 @@ export default function CategoriesScreen() {
               }`}
             >
               <Text className='text-white text-[15px] font-bold'>
-                {isSaving ? 'Adding...' : 'Add Category'}
+                {isSaving ? t('common.adding') : t('categories.addCategory')}
               </Text>
             </Pressable>
           </View>

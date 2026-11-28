@@ -2,11 +2,12 @@ import { api } from '@/convex/_generated/api';
 import { authClient } from '@/lib/auth-client';
 import { useAuthenticatedUserId } from '@/lib/hooks/useAuthenticatedUserId';
 import { useCachedCurrency } from '@/lib/hooks/useCachedCurrency';
-import { CURRENCIES } from '@/lib/utils/currency';
+import { CURRENCIES, currencyName } from '@/lib/utils/currency';
 import { Feather } from '@expo/vector-icons';
 import { useMutation, useQuery } from 'convex/react';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { t } from '@/lib/i18n';
 
 const currencyList = Object.values(CURRENCIES);
 
@@ -43,7 +44,7 @@ export default function CurrencyPickerScreen() {
         >
           <Feather name='x' size={20} color='#000' />
         </Pressable>
-        <Text className='text-[18px] font-bold text-black'>Currency</Text>
+        <Text className='text-[18px] font-bold text-black'>{t('settings.currency')}</Text>
         <View className='w-10' />
       </View>
 
@@ -68,7 +69,7 @@ export default function CurrencyPickerScreen() {
               </View>
               <View className='flex-1 ml-3'>
                 <Text className='text-[14px] font-medium text-black'>
-                  {c.name}
+                  {currencyName(c.code)}
                 </Text>
                 <Text className='text-[12px] text-neutral-400 mt-0.5'>
                   {c.code}

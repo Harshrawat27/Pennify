@@ -2,7 +2,8 @@ import { api } from '@/convex/_generated/api';
 import { authClient } from '@/lib/auth-client';
 import { useAuthenticatedUserId } from '@/lib/hooks/useAuthenticatedUserId';
 import { useCachedCurrency } from '@/lib/hooks/useCachedCurrency';
-import { getCurrencySymbol } from '@/lib/utils/currency';
+import { formatCurrency, parseAmount } from '@/lib/utils/currency';
+import { formatDateMedium } from '@/lib/utils/date';
 import { localDateString } from '@/lib/utils/date';
 import { Feather } from '@expo/vector-icons';
 import { useMutation, useQuery } from 'convex/react';
@@ -20,11 +21,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { t } from '@/lib/i18n';
 
 function formatDateDisplay(dateStr: string): string {
   if (!dateStr) return '';
-  const d = new Date(dateStr + 'T00:00:00');
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  return formatDateMedium(dateStr);
 }
 
 function getYesterday(): string {
@@ -54,7 +55,6 @@ export default function PersonDetailScreen() {
   const unsettleDebtMutation = useMutation(api.peopleDebts.unsettle);
 
   const currency = useCachedCurrency();
-  const currencySymbol = getCurrencySymbol(currency);
 
   const [showModal, setShowModal] = useState(false);
   const [payAmount, setPayAmount] = useState('');
@@ -76,9 +76,9 @@ export default function PersonDetailScreen() {
   };
 
   const handleAddPayment = async () => {
-    const numAmount = parseFloat(payAmount);
+    const numAmount = parseAmount(payAmount);
     if (!payAmount || isNaN(numAmount) || numAmount <= 0) {
-      Alert.alert('Invalid amount', 'Please enter a valid amount.');
+      Alert.alert(t('common.invalidAmount'), t('common.invalidAmountBody'));
       return;
     }
     setSaving(true);
@@ -98,10 +98,10 @@ export default function PersonDetailScreen() {
   };
 
   const handleDeletePayment = (payId: string) => {
-    Alert.alert('Delete Payment', 'Remove this payment record?', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('people.deletePayment'), t('people.deletePaymentBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('common.delete'),
         style: 'destructive',
         onPress: () => removePaymentMutation({ id: payId as any, userId }),
       },
@@ -110,12 +110,12 @@ export default function PersonDetailScreen() {
 
   const handleDelete = () => {
     Alert.alert(
-      'Delete Record',
-      `Delete all records for ${debt?.name}? This cannot be undone.`,
+      t('people.deleteRecord'),
+      t('people.deleteRecordBody', { name: debt?.name }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('common.delete'),
           style: 'destructive',
           onPress: async () => {
             await removeDebtMutation({ id: id as any, userId });
@@ -130,22 +130,22 @@ export default function PersonDetailScreen() {
     const remaining = debt ? Math.max(debt.remaining, 0) : 0;
     const message =
       remaining > 0
-        ? `${currencySymbol}${remaining.toLocaleString()} is still unpaid. Mark as settled anyway? (e.g. forgiven or paid outside the app)`
-        : `Mark all debt with ${debt?.name} as settled?`;
-    Alert.alert('Mark as Settled', message, [
-      { text: 'Cancel', style: 'cancel' },
+        ? t('people.stillUnpaid', { amount: formatCurrency(remaining, currency) })
+        : t('people.markSettledBody', { name: debt?.name });
+    Alert.alert(t('people.markSettled'), message, [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Settle',
+        text: t('people.settle'),
         onPress: () => settleDebtMutation({ id: id as any, userId }),
       },
     ]);
   };
 
   const handleUnsettle = () => {
-    Alert.alert('Reopen', `Reopen this record for ${debt?.name}?`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('people.reopen'), t('people.reopenBody', { name: debt?.name }), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Reopen',
+        text: t('people.reopen'),
         onPress: () => unsettleDebtMutation({ id: id as any, userId }),
       },
     ]);
@@ -162,7 +162,7 @@ export default function PersonDetailScreen() {
   if (debt === null) {
     return (
       <View className='flex-1 items-center justify-center bg-neutral-50'>
-        <Text className='text-neutral-400'>Record not found.</Text>
+        <Text className='text-neutral-400'>{t('people.notFound')}</Text>
       </View>
     );
   }
@@ -197,7 +197,7 @@ export default function PersonDetailScreen() {
                     className='text-[11px] font-semibold'
                     style={{ color: accentColor }}
                   >
-                    {isLent ? 'You Lent' : 'You Borrowed'}
+                    {isLent ? t('people.youLent') : t('people.youBorrowed')}
                   </Text>
                 </View>
                 <Text className='text-[11px] text-neutral-400'>
@@ -212,14 +212,14 @@ export default function PersonDetailScreen() {
                 onPress={handleUnsettle}
                 className='px-3 py-2 rounded-xl bg-neutral-100'
               >
-                <Text className='text-[12px] font-semibold text-black'>Reopen</Text>
+                <Text className='text-[12px] font-semibold text-black'>{t('people.reopen')}</Text>
               </Pressable>
             ) : !isFullyPaid && (
               <Pressable
                 onPress={handleSettle}
                 className='px-3 py-2 rounded-xl bg-neutral-100'
               >
-                <Text className='text-[12px] font-semibold text-black'>Settle</Text>
+                <Text className='text-[12px] font-semibold text-black'>{t('people.settle')}</Text>
               </Pressable>
             )}
             <Pressable onPress={handleDelete}>
@@ -238,9 +238,9 @@ export default function PersonDetailScreen() {
         <View className='bg-white rounded-2xl p-4 mb-4'>
           <View className='flex-row mb-4'>
             {[
-              { label: 'Total', value: debt.totalAmount },
-              { label: 'Returned', value: debt.paid },
-              { label: 'Remaining', value: Math.max(debt.remaining, 0) },
+              { label: t('people.total'), value: debt.totalAmount },
+              { label: t('people.returned'), value: debt.paid },
+              { label: t('people.remaining'), value: Math.max(debt.remaining, 0) },
             ].map((item, i) => (
               <View
                 key={item.label}
@@ -254,7 +254,7 @@ export default function PersonDetailScreen() {
                       i === 2 && debt.remaining <= 0 ? '#16a34a' : '#000',
                   }}
                 >
-                  {currencySymbol}{item.value.toLocaleString()}
+                  {formatCurrency(item.value, currency)}
                 </Text>
               </View>
             ))}
@@ -266,17 +266,17 @@ export default function PersonDetailScreen() {
             />
           </View>
           <Text className='text-[11px] text-neutral-400 mt-1.5'>
-            {isFullyPaid ? 'Fully settled' : `${Math.round(pct)}% returned`}
+            {isFullyPaid ? t('people.fullySettled') : t('people.percentReturned', { percent: Math.round(pct) })}
           </Text>
         </View>
 
         {/* Payments */}
         <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-2 ml-1'>
-          Payment History
+          {t('people.paymentHistory')}
         </Text>
         {debt.payments.length === 0 ? (
           <View className='bg-white rounded-2xl p-6 items-center'>
-            <Text className='text-[13px] text-neutral-400'>No payments recorded yet.</Text>
+            <Text className='text-[13px] text-neutral-400'>{t('people.noPayments')}</Text>
           </View>
         ) : (
           <View className='bg-white rounded-2xl px-4'>
@@ -296,7 +296,7 @@ export default function PersonDetailScreen() {
                 </View>
                 <View className='flex-1'>
                   <Text className='text-[14px] font-semibold text-black'>
-                    {currencySymbol}{p.amount.toLocaleString()}
+                    {formatCurrency(p.amount, currency)}
                   </Text>
                   {p.note ? (
                     <Text className='text-[12px] text-neutral-400'>{p.note}</Text>
@@ -311,7 +311,7 @@ export default function PersonDetailScreen() {
         )}
         {debt.payments.length > 0 && (
           <Text className='text-[11px] text-neutral-400 text-center mt-2'>
-            Long press to delete a payment
+            {t('people.longPressDelete')}
           </Text>
         )}
       </ScrollView>
@@ -323,7 +323,7 @@ export default function PersonDetailScreen() {
             onPress={() => setShowModal(true)}
             className='bg-black rounded-2xl py-4 items-center'
           >
-            <Text className='text-white font-semibold text-[15px]'>Record Payment</Text>
+            <Text className='text-white font-semibold text-[15px]'>{t('people.recordPayment')}</Text>
           </Pressable>
         </View>
       )}
@@ -344,7 +344,7 @@ export default function PersonDetailScreen() {
           keyboardVerticalOffset={30}
         >
           <View className='px-6 pt-6 pb-4 flex-row items-center justify-between border-b border-neutral-100'>
-            <Text className='text-[18px] font-bold text-black'>Record Payment</Text>
+            <Text className='text-[18px] font-bold text-black'>{t('people.recordPayment')}</Text>
             <Pressable
               onPress={() => {
                 setShowModal(false);
@@ -362,7 +362,7 @@ export default function PersonDetailScreen() {
           >
             {/* Amount */}
             <Text className='text-[12px] font-semibold text-neutral-400 uppercase tracking-wider mb-2'>
-              Amount
+              {t('people.amount')}
             </Text>
             <View className='bg-neutral-100 rounded-2xl px-4 py-3.5 mb-4'>
               <TextInput
@@ -378,7 +378,7 @@ export default function PersonDetailScreen() {
 
             {/* Date */}
             <Text className='text-[12px] font-semibold text-neutral-400 uppercase tracking-wider mb-2'>
-              Date
+              {t('people.date')}
             </Text>
             <Pressable
               onPress={() => setShowDateChips(!showDateChips)}
@@ -390,8 +390,8 @@ export default function PersonDetailScreen() {
             {showDateChips && (
               <View className='flex-row gap-2 mb-4 flex-wrap'>
                 {[
-                  { label: 'Today', value: today },
-                  { label: 'Yesterday', value: yesterday },
+                  { label: t('common.today'), value: today },
+                  { label: t('common.yesterday'), value: yesterday },
                 ].map((opt) => (
                   <Pressable
                     key={opt.label}
@@ -418,7 +418,7 @@ export default function PersonDetailScreen() {
                   <TextInput
                     value={customDateInput}
                     onChangeText={setCustomDateInput}
-                    placeholder='YYYY-MM-DD'
+                    placeholder={t('people.datePlaceholder')}
                     placeholderTextColor='#A3A3A3'
                     className='text-[13px] text-black'
                     keyboardType='numbers-and-punctuation'
@@ -437,13 +437,13 @@ export default function PersonDetailScreen() {
 
             {/* Note */}
             <Text className='text-[12px] font-semibold text-neutral-400 uppercase tracking-wider mb-2'>
-              Note (optional)
+              {t('people.noteOptional')}
             </Text>
             <View className='bg-neutral-100 rounded-2xl px-4 py-3.5 mb-6'>
               <TextInput
                 value={payNote}
                 onChangeText={setPayNote}
-                placeholder='e.g. Cash, UPI, partial, etc.'
+                placeholder={t('people.paymentNotePlaceholder')}
                 placeholderTextColor='#A3A3A3'
                 className='text-[15px] text-black'
               />
@@ -458,7 +458,7 @@ export default function PersonDetailScreen() {
               {saving ? (
                 <ActivityIndicator size='small' color='#fff' />
               ) : (
-                <Text className='text-white font-semibold text-[15px]'>Add Payment</Text>
+                <Text className='text-white font-semibold text-[15px]'>{t('people.addPayment')}</Text>
               )}
             </Pressable>
           </ScrollView>

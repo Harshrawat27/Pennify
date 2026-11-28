@@ -11,6 +11,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
+import { t } from '@/lib/i18n';
 
 interface AddBalanceProps {
   onNext: () => void;
@@ -40,11 +41,10 @@ export function AddBalance({ onNext, onBack, onSkip }: AddBalanceProps) {
                 <Feather name='arrow-left' size={20} color='#000' />
               </Pressable>
               <Text className='text-[28px] font-bold text-black'>
-                What's your current balance?
+                {t('onb.balanceTitle')}
               </Text>
               <Text className='text-neutral-400 text-[15px] mt-2'>
-                Your total balance across all accounts. This is optional — you
-                can set it later.
+                {t('onb.balanceBody')}
               </Text>
             </View>
 
@@ -70,7 +70,7 @@ export function AddBalance({ onNext, onBack, onSkip }: AddBalanceProps) {
           <View className='px-6 pb-10 pt-4 gap-3'>
             <Pressable onPress={onSkip} className='py-3 items-center'>
               <Text className='text-neutral-500 text-[14px] text-center'>
-                Don't want to set Current Balance
+                {t('onb.skipBalance')}
               </Text>
             </Pressable>
 
@@ -82,7 +82,7 @@ export function AddBalance({ onNext, onBack, onSkip }: AddBalanceProps) {
               disabled={!overallBalance.trim()}
               style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
             >
-              <Text className='text-white font-bold text-[16px]'>Continue</Text>
+              <Text className='text-white font-bold text-[16px]'>{t('common.continue')}</Text>
             </Pressable>
           </View>
         </View>

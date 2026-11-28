@@ -1,0 +1,6 @@
+{
+  "NSSpeechRecognitionUsageDescription": "Damit du Ausgaben per Sprache erfassen kannst",
+  "NSMicrophoneUsageDescription": "Damit Spendler deine Sprache aufnehmen kann, wenn du eine Ausgabe einsprichst",
+  "NSCameraUsageDescription": "Damit du Kassenbons scannen und Ausgaben schneller erfassen kannst",
+  "NSPhotoLibraryUsageDescription": "Damit du ein Foto eines Kassenbons zum Scannen auswählen kannst"
+}

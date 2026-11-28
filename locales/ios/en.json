@@ -1,0 +1,6 @@
+{
+  "NSSpeechRecognitionUsageDescription": "Used to add transactions by voice",
+  "NSMicrophoneUsageDescription": "Used to record your voice for adding transactions",
+  "NSCameraUsageDescription": "Used to scan receipts so you can add transactions faster",
+  "NSPhotoLibraryUsageDescription": "Used to pick a receipt photo to scan"
+}

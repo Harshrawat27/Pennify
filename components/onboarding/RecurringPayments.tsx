@@ -2,12 +2,15 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useOnboardingStore, type RecurringPayment } from '@/lib/stores/useOnboardingStore';
-import { getCurrencySymbol } from '@/lib/utils/currency';
+import { formatCurrency, getCurrencySymbol, parseAmount } from '@/lib/utils/currency';
+import { formatDateMedium } from '@/lib/utils/date';
 import { BillingDayPicker } from '@/components/BillingDayPicker';
+import { t } from '@/lib/i18n';
 
-const COMMON_PAYMENTS = [
-  'Netflix', 'Spotify', 'YouTube Premium', 'Gym',
-  'Phone Bill', 'Internet', 'Electricity', 'Insurance',
+// Brand names stay as they are; generic bills are translated
+const getCommonPayments = () => [
+  'Netflix', 'Spotify', 'YouTube Premium', t('onb.cpGym'),
+  t('onb.cpPhone'), t('onb.cpInternet'), t('onb.cpElectricity'), t('onb.cpInsurance'),
 ];
 
 interface RecurringPaymentsProps {
@@ -68,16 +71,16 @@ export function RecurringPayments({ onNext, onBack }: RecurringPaymentsProps) {
             <Feather name="arrow-left" size={20} color="#000" />
           </Pressable>
           <Text className="text-[28px] font-bold text-black">
-            Recurring payments
+            {t('onb.recurringTitle')}
           </Text>
           <Text className="text-neutral-400 text-[15px] mt-2">
-            Add subscriptions and bills you pay regularly.
+            {t('onb.recurringBody')}
           </Text>
         </View>
 
         {/* Quick add chips */}
         <View className="px-6 flex-row flex-wrap gap-2 mb-4">
-          {COMMON_PAYMENTS.filter((p) => !payments.find((x) => x.name === p)).map((name) => (
+          {getCommonPayments().filter((p) => !payments.find((x) => x.name === p)).map((name) => (
             <Pressable
               key={name}
               onPress={() => openFormWithName(name)}
@@ -99,8 +102,9 @@ export function RecurringPayments({ onNext, onBack }: RecurringPaymentsProps) {
               <View className="flex-1 ml-3">
                 <Text className="text-[15px] font-semibold text-black">{p.name}</Text>
                 <Text className="text-[12px] text-neutral-400 mt-0.5">
-                  {p.amount ? `${getCurrencySymbol(currency)}${p.amount}` : 'No amount set'} · {p.frequency}
-                  {p.billingDay ? ` · ${p.billingDay}th` : ''}
+                  {p.amount ? formatCurrency(parseAmount(String(p.amount)), currency) : t('onb.noAmount')} ·{' '}
+                  {p.frequency === 'yearly' ? t('paywall.yearly') : t('paywall.monthly')}
+                  {p.billingDay ? ` · ${t('subs.renewsDay', { count: p.billingDay, ordinal: true })}` : ''}
                 </Text>
               </View>
               <Pressable onPress={() => removePayment(i)} className="p-2">
@@ -116,7 +120,7 @@ export function RecurringPayments({ onNext, onBack }: RecurringPaymentsProps) {
           className="mx-6 mt-3 bg-white rounded-2xl p-4 flex-row items-center justify-center gap-2"
         >
           <Feather name="plus" size={18} color="#A3A3A3" />
-          <Text className="text-[14px] font-medium text-neutral-400">Add Payment</Text>
+          <Text className="text-[14px] font-medium text-neutral-400">{t('people.addPayment')}</Text>
         </Pressable>
 
         <View className="h-32" />
@@ -130,7 +134,7 @@ export function RecurringPayments({ onNext, onBack }: RecurringPaymentsProps) {
           style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
         >
           <Text className="text-white font-bold text-[16px]">
-            {payments.length > 0 ? `Continue (${payments.length} added)` : 'Continue'}
+            {payments.length > 0 ? t('onb.continueAdded', { count: payments.length }) : t('common.continue')}
           </Text>
         </Pressable>
       </View>
@@ -153,7 +157,7 @@ export function RecurringPayments({ onNext, onBack }: RecurringPaymentsProps) {
               <View className="w-10 h-1 rounded-full bg-neutral-300" />
             </View>
             <View className="flex-row items-center justify-between px-6 py-4">
-              <Text className="text-[20px] font-bold text-black">Add Payment</Text>
+              <Text className="text-[20px] font-bold text-black">{t('people.addPayment')}</Text>
               <Pressable onPress={closeForm} className="w-9 h-9 rounded-full bg-white items-center justify-center">
                 <Feather name="x" size={18} color="#000" />
               </Pressable>
@@ -165,12 +169,12 @@ export function RecurringPayments({ onNext, onBack }: RecurringPaymentsProps) {
               showsVerticalScrollIndicator={false}
             >
               {/* Name */}
-              <Text className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-3">Name</Text>
+              <Text className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-3">{t('subs.name')}</Text>
               <View className="bg-white rounded-xl px-4 py-3 mb-5">
                 <TextInput
                   value={newName}
                   onChangeText={setNewName}
-                  placeholder="e.g. Netflix, Rent..."
+                  placeholder={t('onb.recurringNamePlaceholder')}
                   placeholderTextColor="#D4D4D4"
                   className="text-[16px] text-black"
                   autoFocus
@@ -178,7 +182,7 @@ export function RecurringPayments({ onNext, onBack }: RecurringPaymentsProps) {
               </View>
 
               {/* Amount */}
-              <Text className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-3">Amount</Text>
+              <Text className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-3">{t('people.amount')}</Text>
               <View className="flex-row items-center bg-white rounded-xl px-4 py-3 mb-5 gap-1">
                 <Text className="text-[20px] font-bold text-black">{getCurrencySymbol(currency)}</Text>
                 <TextInput
@@ -192,19 +196,19 @@ export function RecurringPayments({ onNext, onBack }: RecurringPaymentsProps) {
               </View>
 
               {/* Frequency */}
-              <Text className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-3">Frequency</Text>
+              <Text className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-3">{t('subs.frequency')}</Text>
               <View className="flex-row gap-2 mb-5">
                 <Pressable
                   onPress={() => setNewFreq('monthly')}
                   className={`flex-1 py-3 rounded-xl items-center ${newFreq === 'monthly' ? 'bg-black' : 'bg-white'}`}
                 >
-                  <Text className={`text-[13px] font-medium ${newFreq === 'monthly' ? 'text-white' : 'text-black'}`}>Monthly</Text>
+                  <Text className={`text-[13px] font-medium ${newFreq === 'monthly' ? 'text-white' : 'text-black'}`}>{t('paywall.monthly')}</Text>
                 </Pressable>
                 <Pressable
                   onPress={() => setNewFreq('yearly')}
                   className={`flex-1 py-3 rounded-xl items-center ${newFreq === 'yearly' ? 'bg-black' : 'bg-white'}`}
                 >
-                  <Text className={`text-[13px] font-medium ${newFreq === 'yearly' ? 'text-white' : 'text-black'}`}>Yearly</Text>
+                  <Text className={`text-[13px] font-medium ${newFreq === 'yearly' ? 'text-white' : 'text-black'}`}>{t('paywall.yearly')}</Text>
                 </Pressable>
               </View>
 
@@ -216,13 +220,13 @@ export function RecurringPayments({ onNext, onBack }: RecurringPaymentsProps) {
                 <Feather name={showCalendar ? 'chevron-up' : 'calendar'} size={14} color='#A3A3A3' />
                 <Text className="text-[13px] text-neutral-400">
                   {selectedDate
-                    ? `Purchased / renews on ${selectedDate.slice(8, 10)}/${selectedDate.slice(5, 7)}/${selectedDate.slice(0, 4)}`
-                    : 'Set purchase or renewal date (optional)'}
+                    ? t('onb.renewsOn', { date: formatDateMedium(selectedDate) })
+                    : t('onb.setRenewDate')}
                 </Text>
               </Pressable>
               {!showCalendar && (
                 <Text className="text-[11px] text-neutral-300 mb-3">
-                  Pick when you bought it or just the day it renews each month
+                  {t('onb.renewDateHint')}
                 </Text>
               )}
               {showCalendar && (
@@ -242,14 +246,14 @@ export function RecurringPayments({ onNext, onBack }: RecurringPaymentsProps) {
                 onPress={closeForm}
                 className="flex-1 py-3.5 rounded-2xl items-center bg-neutral-200"
               >
-                <Text className="text-neutral-600 font-semibold text-[15px]">Cancel</Text>
+                <Text className="text-neutral-600 font-semibold text-[15px]">{t('common.cancel')}</Text>
               </Pressable>
               <Pressable
                 onPress={addPayment}
                 disabled={!newName.trim() || !newAmount.trim()}
                 className={`flex-1 py-3.5 rounded-2xl items-center ${newName.trim() && newAmount.trim() ? 'bg-black' : 'bg-neutral-300'}`}
               >
-                <Text className="text-[15px] font-bold text-white">Add</Text>
+                <Text className="text-[15px] font-bold text-white">{t('common.add')}</Text>
               </Pressable>
             </View>
           </View>

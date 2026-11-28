@@ -7,6 +7,7 @@ import { Tabs, router } from 'expo-router';
 import { Dimensions, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { t } from '@/lib/i18n';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 
@@ -14,10 +15,10 @@ const TAB_CONFIG: Record<
   string,
   { icon: React.ComponentProps<typeof Feather>['name']; label: string }
 > = {
-  index: { icon: 'home', label: 'Home' },
-  report: { icon: 'bar-chart-2', label: 'Report' },
-  plan: { icon: 'clipboard', label: 'Plan' },
-  settings: { icon: 'settings', label: 'Settings' },
+  index: { icon: 'home', label: 'tabs.home' },
+  report: { icon: 'bar-chart-2', label: 'tabs.report' },
+  plan: { icon: 'clipboard', label: 'tabs.plan' },
+  settings: { icon: 'settings', label: 'tabs.settings' },
 };
 
 const BUTTON_SIZE = 56;
@@ -85,7 +86,7 @@ function CustomTabBar({ state, navigation }: BottomTabBarProps) {
           }`}
           style={{ fontSize: 10 }}
         >
-          {config.label}
+          {t(config.label)}
         </Text>
       </Pressable>
     );

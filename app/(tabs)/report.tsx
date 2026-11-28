@@ -3,7 +3,7 @@ import { authClient } from '@/lib/auth-client';
 import { useAuthenticatedUserId } from '@/lib/hooks/useAuthenticatedUserId';
 import { useCachedCurrency } from '@/lib/hooks/useCachedCurrency';
 import { formatCurrency, getCurrencySymbol } from '@/lib/utils/currency';
-import { prevMonth } from '@/lib/utils/date';
+import { formatMonthLabel, monthNames, prevMonth, weekdayNames } from '@/lib/utils/date';
 import { Feather } from '@expo/vector-icons';
 import { useQuery } from 'convex/react';
 import { useEffect, useRef, useState } from 'react';
@@ -17,6 +17,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
+import { defaultName, t } from '@/lib/i18n';
 
 function nextMonthStart(month: string): string {
   const [y, m] = month.split('-').map(Number);
@@ -30,64 +31,15 @@ function nextMonthStr(month: string): string {
   return `${y}-${String(m + 1).padStart(2, '0')}`;
 }
 
-const MONTH_FULL = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-function formatMonthLabel(month: string): string {
-  const [y, m] = month.split('-').map(Number);
-  return `${MONTH_FULL[m - 1]} ${y}`;
-}
+const NO_DATA_MESSAGE_KEYS = [
+  'report.noData1',
+  'report.noData2',
+  'report.noData3',
+  'report.noData4',
+  'report.noData5',
+] as const;
 
-const NO_DATA_MESSAGES = [
-  "We wish you were using Spendler back then too! Just imagine the beautiful charts we could've built together. 🥺",
-  "No data here. We really wish you'd found us sooner — this could've been a great month of insights! 💛",
-  'Nothing to show. We wish you were here with us back then! Better late than never though. 🙌',
-  "Looks like we missed each other this month. We really wish we hadn't! 🫶",
-  "We were waiting for you here — wish you'd shown up sooner! Better now than never. 🚀",
-];
-
-const PERIOD_TABS = ['Week', 'Month', 'Year'];
-const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const WEEK_LABELS = ['W1', 'W2', 'W3', 'W4'];
-const MONTH_SHORT = [
-  'J',
-  'F',
-  'M',
-  'A',
-  'M',
-  'J',
-  'J',
-  'A',
-  'S',
-  'O',
-  'N',
-  'D',
-];
-const MONTH_NAMES = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
+const PERIOD_TAB_KEYS = ['report.week', 'report.month', 'report.year'] as const;
 
 const RING_SIZE = 220;
 const RING_STROKE = 30;
@@ -137,7 +89,7 @@ function groupByWeek(daily: { day: string; amount: number }[]) {
     const idx = day <= 7 ? 0 : day <= 14 ? 1 : day <= 21 ? 2 : 3;
     weeks[idx] += d.amount;
   }
-  return WEEK_LABELS.map((label, i) => ({ label, amount: weeks[i] }));
+  return weeks.map((amount, i) => ({ label: t('report.weekShort', { n: i + 1 }), amount }));
 }
 
 // Get current week Mon–Sun date strings
@@ -321,27 +273,28 @@ export default function ReportScreen() {
   // ── Week derived data ──
   const weekExpenses = weekStats?.expenses ?? 0;
   const weekIncome = weekStats?.income ?? 0;
+  const weekdayShort = weekdayNames('short');
   const weekDaily = (weekStats?.dailyBreakdown ?? []).map((d) => ({
-    label: DAY_LABELS[new Date(d.date + 'T00:00:00').getDay()],
+    dow: new Date(d.date + 'T00:00:00').getDay(),
     amount: d.amount,
   }));
   // Pad to 7 days (Mon–Sun)
-  const allWeekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(
-    (label) => ({
-      label,
-      amount: weekDaily.find((d) => d.label === label)?.amount ?? 0,
-    })
-  );
+  const allWeekDays = [1, 2, 3, 4, 5, 6, 0].map((dow) => ({
+    label: weekdayShort[dow],
+    amount: weekDaily.find((d) => d.dow === dow)?.amount ?? 0,
+  }));
   const weekCats = weekStats?.categoryBreakdown ?? [];
 
   // ── Year derived data ──
   const yearData = yearlyMonthly ?? [];
   const yearExpenses = yearData.reduce((s, m) => s + m.expenses, 0);
   const yearIncome = yearData.reduce((s, m) => s + m.income, 0);
-  const months12 = Array.from(
-    { length: 12 },
-    (_, i) => yearData[i] ?? { expenses: 0, income: 0, label: MONTH_SHORT[i] }
-  );
+  const monthShortNames = monthNames('short');
+  const monthNarrowNames = monthNames('narrow');
+  const months12 = Array.from({ length: 12 }, (_, i) => ({
+    ...(yearData[i] ?? { expenses: 0, income: 0 }),
+    label: monthShortNames[i],
+  }));
 
   // ── No-data detection (only when query has loaded, not still undefined) ──
   const monthHasNoData =
@@ -350,12 +303,13 @@ export default function ReportScreen() {
     monthlyStats.income === 0;
   const yearHasNoData =
     yearlyMonthly !== undefined && yearExpenses === 0 && yearIncome === 0;
-  const noDataMessage =
-    NO_DATA_MESSAGES[
+  const noDataMessage = t(
+    NO_DATA_MESSAGE_KEYS[
       Math.abs(
         parseInt(selectedMonth.replace('-', '')) + parseInt(selectedYear)
-      ) % NO_DATA_MESSAGES.length
-    ];
+      ) % NO_DATA_MESSAGE_KEYS.length
+    ]
+  );
 
   // ── Shared bar chart component ──
   const renderBars = (
@@ -443,7 +397,7 @@ export default function ReportScreen() {
         {cats.length === 0 ? (
           <View className='bg-white rounded-2xl p-5 items-center'>
             <Text className='text-neutral-400 text-[13px]'>
-              No spending data
+              {t('report.noSpendingData')}
             </Text>
           </View>
         ) : (
@@ -484,7 +438,7 @@ export default function ReportScreen() {
                 <View className='flex-1'>
                   <View className='flex-row justify-between items-center mb-1'>
                     <Text className='text-[14px] font-semibold text-black'>
-                      {cat.name}
+                      {defaultName(cat.name)}
                     </Text>
                     <View className='flex-row items-center gap-1.5'>
                       <Text className='text-[14px] font-bold text-black'>
@@ -504,7 +458,7 @@ export default function ReportScreen() {
                         className='text-[11px] font-medium'
                         style={{ color: delta > 0 ? '#EF4444' : '#16A34A' }}
                       >
-                        {Math.abs(delta)}% vs last period
+                        {t('report.vsLastPeriod', { percent: Math.abs(delta) })}
                       </Text>
                     </View>
                   )}
@@ -541,7 +495,7 @@ export default function ReportScreen() {
     <>
       {cats.length === 0 ? (
         <View className='py-4 items-center'>
-          <Text className='text-neutral-400 text-[13px]'>No spending data</Text>
+          <Text className='text-neutral-400 text-[13px]'>{t('report.noSpendingData')}</Text>
         </View>
       ) : (
         cats.map((cat, i) => (
@@ -581,7 +535,7 @@ export default function ReportScreen() {
         {/* Header */}
         <View className='px-6 pt-4 pb-2 flex-row justify-between items-center'>
           <Text className='text-[22px] font-bold text-black tracking-tight'>
-            Report
+            {t('report.title')}
           </Text>
           <Pressable className='w-10 h-10 rounded-full bg-white items-center justify-center'>
             <Feather name='download' size={18} color='#000' />
@@ -590,7 +544,7 @@ export default function ReportScreen() {
 
         {/* Period Tabs */}
         <View className='flex-row mx-6 mt-3 bg-white rounded-xl p-1'>
-          {PERIOD_TABS.map((tab, i) => (
+          {PERIOD_TAB_KEYS.map((tab, i) => (
             <Pressable
               key={tab}
               onPress={() => setPeriod(i)}
@@ -599,7 +553,7 @@ export default function ReportScreen() {
               <Text
                 className={`text-[13px] font-semibold ${period === i ? 'text-white' : 'text-neutral-400'}`}
               >
-                {tab}
+                {t(tab)}
               </Text>
             </Pressable>
           ))}
@@ -611,18 +565,18 @@ export default function ReportScreen() {
             {/* Summary */}
             <View className='mx-6 mt-6 bg-black rounded-2xl p-5'>
               <Text className='text-neutral-500 text-[12px] uppercase tracking-wider mb-3'>
-                This Week
+                {t('report.thisWeek')}
               </Text>
               <View className='flex-row justify-between'>
                 <View>
-                  <Text className='text-neutral-500 text-[12px]'>Spent</Text>
+                  <Text className='text-neutral-500 text-[12px]'>{t('report.spent')}</Text>
                   <Text className='text-white text-[22px] font-bold mt-0.5'>
                     {formatCurrency(weekExpenses, currency)}
                   </Text>
                 </View>
                 {trackIncome && (
                   <View className='items-end'>
-                    <Text className='text-neutral-500 text-[12px]'>Income</Text>
+                    <Text className='text-neutral-500 text-[12px]'>{t('common.income')}</Text>
                     <Text className='text-emerald-400 text-[22px] font-bold mt-0.5'>
                       {formatCurrency(weekIncome, currency)}
                     </Text>
@@ -634,7 +588,7 @@ export default function ReportScreen() {
             {/* Daily bar chart */}
             <View className='mx-6 mt-4 bg-white rounded-2xl p-5'>
               <Text className='text-[15px] font-bold text-black mb-5'>
-                Daily Spending
+                {t('report.dailySpending')}
               </Text>
               {renderBars(allWeekDays)}
             </View>
@@ -642,7 +596,7 @@ export default function ReportScreen() {
             {/* Category breakdown */}
             <View className='mx-6 mt-4 bg-white rounded-2xl p-5'>
               <Text className='text-[15px] font-bold text-black mb-4'>
-                By Category
+                {t('report.byCategory')}
               </Text>
               {renderWeekCategories(weekCats)}
             </View>
@@ -681,7 +635,7 @@ export default function ReportScreen() {
               <View className='mx-6 mt-6 bg-white rounded-2xl p-8 items-center'>
                 <Text className='text-4xl mb-4'>🕵️</Text>
                 <Text className='text-[15px] font-bold text-black text-center mb-2'>
-                  No data for this month
+                  {t('report.noDataMonth')}
                 </Text>
                 <Text className='text-[13px] text-neutral-400 text-center leading-5'>
                   {noDataMessage}
@@ -820,7 +774,7 @@ export default function ReportScreen() {
                           {spentPercent}%
                         </Text>
                         <Text className='text-[12px] text-neutral-400'>
-                          of budget
+                          {t('report.ofBudget')}
                         </Text>
                       </View>
                     </View>
@@ -829,13 +783,13 @@ export default function ReportScreen() {
                     <View className='flex-row items-center gap-2'>
                       <View className='w-2.5 h-2.5 rounded-full bg-black' />
                       <Text className='text-[12px] text-neutral-500'>
-                        Spent {formatCurrency(monthExpenses, currency)}
+                        {t('report.spentAmount', { amount: formatCurrency(monthExpenses, currency) })}
                       </Text>
                     </View>
                     <View className='flex-row items-center gap-2'>
                       <View className='w-2.5 h-2.5 rounded-full bg-neutral-200' />
                       <Text className='text-[12px] text-neutral-500'>
-                        Left {formatCurrency(leftAmount, currency)}
+                        {t('report.leftAmount', { amount: formatCurrency(leftAmount, currency) })}
                       </Text>
                     </View>
                   </View>
@@ -844,7 +798,7 @@ export default function ReportScreen() {
                 {/* By Category — label outside, each category its own card */}
                 <View className='mt-6 px-6'>
                   <Text className='text-[18px] font-bold text-black mb-3'>
-                    By Category
+                    {t('report.byCategory')}
                   </Text>
                   {renderParentCategories(
                     monthParentCats,
@@ -857,14 +811,14 @@ export default function ReportScreen() {
                 {trackIncome && (
                   <View className='mx-6 mt-2 bg-white rounded-2xl p-5'>
                     <Text className='text-[15px] font-bold text-black mb-4'>
-                      Income vs Expenses
+                      {t('report.incomeVsExpenses')}
                     </Text>
                     <View className='flex-row gap-3'>
                       <View className='flex-1'>
                         <View className='flex-row items-center gap-1.5 mb-2'>
                           <View className='w-2.5 h-2.5 rounded-full bg-emerald-500' />
                           <Text className='text-[12px] text-neutral-400'>
-                            Income
+                            {t('common.income')}
                           </Text>
                         </View>
                         <Text className='text-[20px] font-bold text-black'>
@@ -881,7 +835,7 @@ export default function ReportScreen() {
                         <View className='flex-row items-center gap-1.5 mb-2'>
                           <View className='w-2.5 h-2.5 rounded-full bg-black' />
                           <Text className='text-[12px] text-neutral-400'>
-                            Expenses
+                            {t('report.expenses')}
                           </Text>
                         </View>
                         <Text className='text-[20px] font-bold text-black'>
@@ -903,7 +857,7 @@ export default function ReportScreen() {
                 {/* Weekly bar chart */}
                 <View className='mx-6 mt-4 bg-white rounded-2xl p-5'>
                   <Text className='text-[15px] font-bold text-black mb-5'>
-                    Weekly Spending
+                    {t('report.weeklySpending')}
                   </Text>
                   {renderBars(weeklyBars)}
                 </View>
@@ -944,11 +898,11 @@ export default function ReportScreen() {
               <View className='mx-6 mt-6 bg-white rounded-2xl p-8 items-center'>
                 <Text className='text-4xl mb-4'>📊</Text>
                 <Text className='text-[15px] font-bold text-black text-center mb-2'>
-                  No data for {selectedYear}
+                  {t('report.noDataYear', { year: selectedYear })}
                 </Text>
                 <Text className='text-[13px] text-neutral-400 text-center leading-5'>
                   {selectedYear < currentYear
-                    ? `We really wish you were using Spendler back in ${selectedYear}. Just imagine all the insights we could've shown you. We're glad you're here now! 🫶`
+                    ? t('report.noDataPastYear', { year: selectedYear })
                     : noDataMessage}
                 </Text>
               </View>
@@ -957,12 +911,12 @@ export default function ReportScreen() {
                 {/* Summary */}
                 <View className='mx-6 mt-4 bg-black rounded-2xl p-5'>
                   <Text className='text-neutral-500 text-[12px] uppercase tracking-wider mb-3'>
-                    {selectedYear} Overview
+                    {t('report.yearOverview', { year: selectedYear })}
                   </Text>
                   <View className='flex-row justify-between'>
                     <View>
                       <Text className='text-neutral-500 text-[12px]'>
-                        Total Spent
+                        {t('report.totalSpent')}
                       </Text>
                       <Text className='text-white text-[22px] font-bold mt-0.5'>
                         {formatCurrency(yearExpenses, currency)}
@@ -971,7 +925,7 @@ export default function ReportScreen() {
                     {trackIncome && (
                       <View className='items-end'>
                         <Text className='text-neutral-500 text-[12px]'>
-                          Total Income
+                          {t('report.totalIncome')}
                         </Text>
                         <Text className='text-emerald-400 text-[22px] font-bold mt-0.5'>
                           {formatCurrency(yearIncome, currency)}
@@ -991,8 +945,8 @@ export default function ReportScreen() {
                       </View>
                       <Text className='text-neutral-500 text-[11px] mt-2'>
                         {yearExpenses > yearIncome
-                          ? `Overspent by ${formatCurrency(yearExpenses - yearIncome, currency)}`
-                          : `Saved ${formatCurrency(yearIncome - yearExpenses, currency)} this year`}
+                          ? t('report.overspentBy', { amount: formatCurrency(yearExpenses - yearIncome, currency) })
+                          : t('report.savedThisYear', { amount: formatCurrency(yearIncome - yearExpenses, currency) })}
                       </Text>
                     </View>
                   )}
@@ -1031,11 +985,11 @@ export default function ReportScreen() {
                       const p1 = pts[i - 1];
                       const p2 = pts[i];
                       const p3 = pts[Math.min(pts.length - 1, i + 1)];
-                      const t = 0.3;
-                      const cp1x = p1.x + (p2.x - p0.x) * t;
-                      const cp1y = p1.y + (p2.y - p0.y) * t;
-                      const cp2x = p2.x - (p3.x - p1.x) * t;
-                      const cp2y = p2.y - (p3.y - p1.y) * t;
+                      const tension = 0.3;
+                      const cp1x = p1.x + (p2.x - p0.x) * tension;
+                      const cp1y = p1.y + (p2.y - p0.y) * tension;
+                      const cp2x = p2.x - (p3.x - p1.x) * tension;
+                      const cp2y = p2.y - (p3.y - p1.y) * tension;
                       d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)} ${cp2x.toFixed(1)} ${cp2y.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
                     }
                     return d;
@@ -1062,7 +1016,7 @@ export default function ReportScreen() {
                       {/* Header row with toggle pills */}
                       <View className='flex-row items-center justify-between mb-3'>
                         <Text className='text-[15px] font-bold text-black'>
-                          Monthly Trend
+                          {t('report.monthlyTrend')}
                         </Text>
                         <View className='flex-row gap-2'>
                           <Pressable
@@ -1083,7 +1037,7 @@ export default function ReportScreen() {
                                 color: chartShowExpenses ? '#fff' : '#a3a3a3',
                               }}
                             >
-                              Expenses
+                              {t('report.expenses')}
                             </Text>
                           </Pressable>
                           {trackIncome && (
@@ -1105,7 +1059,7 @@ export default function ReportScreen() {
                                   color: chartShowIncome ? '#fff' : '#a3a3a3',
                                 }}
                               >
-                                Income
+                                {t('common.income')}
                               </Text>
                             </Pressable>
                           )}
@@ -1135,7 +1089,7 @@ export default function ReportScreen() {
                                 color: '#000',
                               }}
                             >
-                              {MONTH_NAMES[sel]}
+                              {monthShortNames[sel]}
                             </Text>
                             {chartShowExpenses && (
                               <View
@@ -1211,7 +1165,7 @@ export default function ReportScreen() {
                           }}
                         >
                           <Text style={{ fontSize: 13, color: '#a3a3a3' }}>
-                            No data yet
+                            {t('report.noDataYet')}
                           </Text>
                         </View>
                       ) : (
@@ -1302,7 +1256,7 @@ export default function ReportScreen() {
                       <View
                         style={{ flexDirection: 'row', width: W, marginTop: 6 }}
                       >
-                        {MONTH_SHORT.map((label, i) => (
+                        {monthNarrowNames.map((label, i) => (
                           <Text
                             key={i}
                             style={{
@@ -1347,10 +1301,10 @@ export default function ReportScreen() {
                         </View>
                         <View>
                           <Text className='text-[13px] text-neutral-400'>
-                            Highest spending month
+                            {t('report.highestMonth')}
                           </Text>
                           <Text className='text-[15px] font-bold text-black mt-0.5'>
-                            {highest.label} —{' '}
+                            {monthShortNames[yearData.indexOf(highest)] ?? highest.label} —{' '}
                             {formatCurrency(highest.expenses, currency)}
                           </Text>
                         </View>
@@ -1361,7 +1315,7 @@ export default function ReportScreen() {
                 {/* Yearly category breakdown */}
                 <View className='mt-6 px-6'>
                   <Text className='text-[18px] font-bold text-black mb-3'>
-                    By Category
+                    {t('report.byCategory')}
                   </Text>
                   {renderParentCategories(
                     yearParentCats,
@@ -1410,10 +1364,10 @@ export default function ReportScreen() {
               </View>
               <View className='flex-1'>
                 <Text className='text-[18px] font-bold text-black'>
-                  {selectedParent.name}
+                  {defaultName(selectedParent.name)}
                 </Text>
                 <Text className='text-[13px] text-neutral-400'>
-                  {formatCurrency(selectedParent.amount, currency)} total
+                  {t('report.totalAmount', { amount: formatCurrency(selectedParent.amount, currency) })}
                 </Text>
               </View>
               <Pressable
@@ -1432,18 +1386,18 @@ export default function ReportScreen() {
               }}
             >
               <Text className='text-[12px] text-neutral-400 font-semibold uppercase tracking-wider mb-3'>
-                Sub-categories
+                {t('report.subCategories')}
               </Text>
 
               {subCats === undefined ? (
                 <View className='bg-white rounded-2xl p-10 items-center'>
-                  <Text className='text-neutral-400 text-[13px]'>Loading…</Text>
+                  <Text className='text-neutral-400 text-[13px]'>{t('common.loading')}</Text>
                 </View>
               ) : subCats.length === 0 ? (
                 <View className='bg-white rounded-2xl p-10 items-center'>
                   <Feather name='inbox' size={28} color='#D4D4D4' />
                   <Text className='text-neutral-400 text-[13px] mt-3'>
-                    No sub-categories found
+                    {t('report.noSubCategories')}
                   </Text>
                 </View>
               ) : (
@@ -1473,11 +1427,11 @@ export default function ReportScreen() {
                         </View>
                         <View className='flex-1'>
                           <Text className='text-[14px] font-semibold text-black'>
-                            {sub.name}
+                            {defaultName(sub.name)}
                           </Text>
                           <View className='flex-row items-center gap-2 mt-0.5'>
                             <Text className='text-[12px] text-neutral-400'>
-                              {sub.percent}% of {selectedParent.name}
+                              {t('report.percentOf', { percent: sub.percent, name: defaultName(selectedParent.name) })}
                             </Text>
                             {subDelta !== null && (
                               <View className='flex-row items-center gap-0.5'>

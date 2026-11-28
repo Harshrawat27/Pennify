@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { t } from '@/lib/i18n';
 
 interface TryFreeProps {
   onNext: () => void;
@@ -15,7 +16,7 @@ export function TryFree({ onNext }: TryFreeProps) {
         </View>
 
         <Text className="text-[28px] font-bold text-black text-center">
-          Unlock Spendler Pro
+          {t('onb.unlockPro')}
         </Text>
 
         <Text className="text-neutral-400 text-[15px] mt-3 text-center leading-6">
@@ -28,8 +29,8 @@ export function TryFree({ onNext }: TryFreeProps) {
               <Feather name="zap" size={20} color="#000" />
             </View>
             <View className="flex-1">
-              <Text className="text-[15px] font-semibold text-black">Unlimited Tracking</Text>
-              <Text className="text-[13px] text-neutral-400 mt-0.5">Track all your accounts & transactions</Text>
+              <Text className="text-[15px] font-semibold text-black">{t('onb.proTracking')}</Text>
+              <Text className="text-[13px] text-neutral-400 mt-0.5">{t('onb.proTrackingBody')}</Text>
             </View>
           </View>
 
@@ -38,8 +39,8 @@ export function TryFree({ onNext }: TryFreeProps) {
               <Feather name="bar-chart-2" size={20} color="#000" />
             </View>
             <View className="flex-1">
-              <Text className="text-[15px] font-semibold text-black">Detailed Reports</Text>
-              <Text className="text-[13px] text-neutral-400 mt-0.5">Get insights into your spending habits</Text>
+              <Text className="text-[15px] font-semibold text-black">{t('onb.proReports')}</Text>
+              <Text className="text-[13px] text-neutral-400 mt-0.5">{t('onb.proReportsBody')}</Text>
             </View>
           </View>
 
@@ -48,8 +49,8 @@ export function TryFree({ onNext }: TryFreeProps) {
               <Feather name="refresh-cw" size={20} color="#000" />
             </View>
             <View className="flex-1">
-              <Text className="text-[15px] font-semibold text-black">Cloud Sync</Text>
-              <Text className="text-[13px] text-neutral-400 mt-0.5">Access your data on any device</Text>
+              <Text className="text-[15px] font-semibold text-black">{t('onb.proSync')}</Text>
+              <Text className="text-[13px] text-neutral-400 mt-0.5">{t('onb.proSyncBody')}</Text>
             </View>
           </View>
 
@@ -58,8 +59,8 @@ export function TryFree({ onNext }: TryFreeProps) {
               <Feather name="target" size={20} color="#000" />
             </View>
             <View className="flex-1">
-              <Text className="text-[15px] font-semibold text-black">Smart Budgets & Goals</Text>
-              <Text className="text-[13px] text-neutral-400 mt-0.5">AI-powered budget recommendations</Text>
+              <Text className="text-[15px] font-semibold text-black">{t('onb.proBudgets')}</Text>
+              <Text className="text-[13px] text-neutral-400 mt-0.5">{t('onb.proBudgetsBody')}</Text>
             </View>
           </View>
         </View>
@@ -72,12 +73,12 @@ export function TryFree({ onNext }: TryFreeProps) {
           className="py-4 rounded-2xl items-center bg-black"
           style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
         >
-          <Text className="text-white font-bold text-[16px]">Get Started</Text>
+          <Text className="text-white font-bold text-[16px]">{t('onb.getStarted')}</Text>
         </Pressable>
 
         <Pressable onPress={onNext}>
           <Text className="text-neutral-500 text-[14px] text-center">
-            View plans
+            {t('onb.viewPlans')}
           </Text>
         </Pressable>
       </View>

@@ -1,6 +1,7 @@
 import { api } from '@/convex/_generated/api';
 import { authClient } from '@/lib/auth-client';
 import { ConvexAuthSetup } from '@/lib/auth/ConvexAuthSetup';
+import i18n, { APP_LANGUAGE_CHANGED, loadSavedLanguage } from '@/lib/i18n';
 import { initializePurchases } from '@/lib/revenuecat';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
@@ -20,6 +21,31 @@ const STORED_USER_ID_KEY = 'spendler_user_id';
 // Keep the splash screen visible until we manually hide it
 SplashScreen.preventAutoHideAsync();
 
+// Apply the language the user picked in Settings (if any) as early as
+// possible. Routing below waits for it, so the first real screen (tabs,
+// sign-in, welcome) already renders in the right language.
+const languageReady = loadSavedLanguage();
+
+/**
+ * Changes whenever the user switches language in Settings, so the navigator
+ * remounts and every screen renders in the new language.
+ */
+function useLanguageKey(): string {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const onChange = () => setCount((c) => c + 1);
+    i18n.on(APP_LANGUAGE_CHANGED, onChange);
+    return () => i18n.off(APP_LANGUAGE_CHANGED, onChange);
+  }, []);
+  // A remounted navigator starts at its first screen (welcome), and the routing
+  // effect only runs at startup — so send the user back to Settings, where the
+  // language picker was opened from.
+  useEffect(() => {
+    if (count > 0) router.replace('/(tabs)/settings');
+  }, [count]);
+  return `lang-${count}`;
+}
+
 function RootLayoutNav() {
   const { data: session, isPending } = authClient.useSession();
   const userId = session?.user?.id;
@@ -36,7 +62,8 @@ function RootLayoutNav() {
 
   // Check if app has been launched before on this device
   useEffect(() => {
-    AsyncStorage.getItem(HAS_LAUNCHED_KEY).then((val) => {
+    // Waiting for the saved language here also delays the first routing decision
+    Promise.all([AsyncStorage.getItem(HAS_LAUNCHED_KEY), languageReady]).then(([val]) => {
       setHasLaunched(val === 'true');
     });
   }, []);
@@ -45,7 +72,7 @@ function RootLayoutNav() {
   // without waiting for network. Session validates in background — if expired,
   // the normal flow below will redirect to sign-in.
   useEffect(() => {
-    AsyncStorage.getItem(WAS_AUTHENTICATED_KEY).then((wasAuth) => {
+    Promise.all([AsyncStorage.getItem(WAS_AUTHENTICATED_KEY), languageReady]).then(([wasAuth]) => {
       if (wasAuth === 'true' && !splashHidden.current) {
         // If app was opened via a deep link (e.g. widget + button), let Expo
         // Router handle navigation — don't override with /(tabs).
@@ -187,6 +214,7 @@ function RootLayoutNav() {
     }
   }, [session, isPending, prefs, userId, hasLaunched]);
 
+  const languageKey = useLanguageKey();
   const pathname = usePathname();
   const isHome = pathname === '/';
   const isWelcome = pathname === '/welcome';
@@ -202,7 +230,9 @@ function RootLayoutNav() {
       edges={['top']}
       style={{ flex: 1, backgroundColor: statusBarAreaBg }}
     >
+      {/* key: remount every screen when the language changes so all text updates */}
       <Stack
+        key={languageKey}
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: '#fafafa' },
@@ -239,6 +269,7 @@ function RootLayoutNav() {
         <Stack.Screen name='people' />
         <Stack.Screen name='person-detail' />
         <Stack.Screen name='voice-transaction' options={{ presentation: 'modal' }} />
+        <Stack.Screen name='language' options={{ presentation: 'modal' }} />
       </Stack>
       <StatusBar style={statusStyle} />
     </SafeAreaView>

@@ -1,6 +1,7 @@
 import { getCurrencySymbol } from '@/lib/utils/currency';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
+import { t } from '@/lib/i18n';
 
 interface Transaction {
   amount: number;
@@ -68,6 +69,12 @@ export function useWidgetSync({
       spendler_currency_symbol: symbol,
       spendler_last_tx_title: lastTitle,
       spendler_last_tx_amount: lastAmount,
+      // Localized widget labels ({p} = percent, {a} = amount)
+      spendler_label_today: t('widget.today'),
+      spendler_label_month: t('widget.thisMonth'),
+      spendler_label_last: t('widget.last'),
+      spendler_label_percent_of: t('widget.percentOf'),
+      spendler_label_of: t('widget.of'),
     });
   }, [transactions, monthlySpent, monthlyBudget, currency]);
 }

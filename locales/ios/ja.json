@@ -1,0 +1,6 @@
+{
+  "NSSpeechRecognitionUsageDescription": "音声で支出を記録するために使用します",
+  "NSMicrophoneUsageDescription": "音声で支出を記録する際に、声を録音するために使用します",
+  "NSCameraUsageDescription": "レシートを読み取って、支出をすばやく記録するために使用します",
+  "NSPhotoLibraryUsageDescription": "読み取るレシートの写真を選ぶために使用します"
+}

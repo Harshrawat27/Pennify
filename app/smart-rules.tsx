@@ -20,6 +20,7 @@ import {
   UIManager,
   View,
 } from 'react-native';
+import { defaultName, t } from '@/lib/i18n';
 
 if (Platform.OS === 'android') {
   UIManager.setLayoutAnimationEnabledExperimental?.(true);
@@ -97,7 +98,7 @@ export default function SmartRulesScreen() {
   };
 
   const filteredCats = catSearch.trim()
-    ? categories.filter((c) => c.name.toLowerCase().includes(catSearch.toLowerCase()))
+    ? categories.filter((c) => defaultName(c.name).toLowerCase().includes(catSearch.toLowerCase()))
     : categories;
 
   return (
@@ -110,7 +111,7 @@ export default function SmartRulesScreen() {
         >
           <Feather name='arrow-left' size={20} color='#000' />
         </Pressable>
-        <Text className='flex-1 text-[18px] font-bold text-black'>Smart Rules</Text>
+        <Text className='flex-1 text-[18px] font-bold text-black'>{t('settings.smartRules')}</Text>
         <Pressable
           onPress={() => setShowAdd(true)}
           className='w-10 h-10 rounded-full bg-black items-center justify-center'
@@ -123,8 +124,7 @@ export default function SmartRulesScreen() {
       <View className='mx-4 mb-4 bg-white rounded-2xl px-4 py-3 flex-row items-start gap-3'>
         <Feather name='zap' size={16} color='#A3A3A3' style={{ marginTop: 1 }} />
         <Text className='flex-1 text-[13px] text-neutral-400 leading-5'>
-          When a transaction title matches a keyword, it's instantly assigned to that category — no AI needed.
-          Exact matches take priority, then contains matches (oldest rule wins).
+          {t('rules.info')}
         </Text>
       </View>
 
@@ -138,15 +138,15 @@ export default function SmartRulesScreen() {
           <View className='w-16 h-16 rounded-2xl bg-white items-center justify-center mb-4'>
             <Feather name='zap' size={28} color='#D4D4D4' />
           </View>
-          <Text className='text-[16px] font-bold text-black mb-2'>No rules yet</Text>
+          <Text className='text-[16px] font-bold text-black mb-2'>{t('rules.empty')}</Text>
           <Text className='text-[13px] text-neutral-400 text-center leading-5'>
-            Add a rule to auto-categorize transactions without using AI.
+            {t('rules.emptyHint')}
           </Text>
           <Pressable
             onPress={() => setShowAdd(true)}
             className='mt-6 bg-black rounded-2xl px-6 py-3'
           >
-            <Text className='text-white font-semibold text-[14px]'>Add First Rule</Text>
+            <Text className='text-white font-semibold text-[14px]'>{t('rules.addFirst')}</Text>
           </Pressable>
         </View>
       ) : (
@@ -163,8 +163,8 @@ export default function SmartRulesScreen() {
                 <Feather name={item.categoryIcon as any} size={16} color={item.categoryColor} />
               </View>
               <View className='flex-1'>
-                <Text className='text-[14px] font-semibold text-black'>"{item.keyword}"</Text>
-                <Text className='text-[12px] text-neutral-400 mt-0.5'>→ {item.categoryName}</Text>
+                <Text className='text-[14px] font-semibold text-black'>{t('common.quoted', { text: item.keyword })}</Text>
+                <Text className='text-[12px] text-neutral-400 mt-0.5'>→ {defaultName(item.categoryName)}</Text>
               </View>
               <Pressable
                 onPress={() => handleDelete(item)}
@@ -195,7 +195,7 @@ export default function SmartRulesScreen() {
           {addView === 'form' ? (
             <>
               <View className='px-6 pt-4 pb-4 flex-row justify-between items-center'>
-                <Text className='text-[18px] font-bold text-black'>New Rule</Text>
+                <Text className='text-[18px] font-bold text-black'>{t('rules.newRule')}</Text>
                 <Pressable
                   onPress={() => { setShowAdd(false); setKeyword(''); setSelectedCategory(null); }}
                   className='w-9 h-9 rounded-full bg-neutral-100 items-center justify-center'
@@ -207,12 +207,12 @@ export default function SmartRulesScreen() {
               <View className='px-6 gap-4'>
                 <View>
                   <Text className='text-[12px] text-neutral-400 font-semibold uppercase tracking-wider mb-2'>
-                    Keyword
+                    {t('rules.keyword')}
                   </Text>
                   <TextInput
                     value={keyword}
                     onChangeText={setKeyword}
-                    placeholder='e.g. - diet, netflix, uber'
+                    placeholder={t('rules.keywordPlaceholder')}
                     placeholderTextColor='#D4D4D4'
                     className='bg-white rounded-2xl px-4 py-4 text-[15px] text-black'
                     autoFocus
@@ -222,7 +222,7 @@ export default function SmartRulesScreen() {
 
                 <View>
                   <Text className='text-[12px] text-neutral-400 font-semibold uppercase tracking-wider mb-2'>
-                    Category
+                    {t('rules.category')}
                   </Text>
                   <Pressable
                     onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setAddView('category'); }}
@@ -240,10 +240,10 @@ export default function SmartRulesScreen() {
                             color={(selectedCategory as any).color ?? '#A3A3A3'}
                           />
                         </View>
-                        <Text className='flex-1 text-[15px] font-medium text-black'>{selectedCategory.name}</Text>
+                        <Text className='flex-1 text-[15px] font-medium text-black'>{defaultName(selectedCategory.name)}</Text>
                       </>
                     ) : (
-                      <Text className='flex-1 text-[15px] text-neutral-300'>Select a category</Text>
+                      <Text className='flex-1 text-[15px] text-neutral-300'>{t('rules.selectCategory')}</Text>
                     )}
                     <Feather name='chevron-right' size={16} color='#D4D4D4' />
                   </Pressable>
@@ -258,7 +258,7 @@ export default function SmartRulesScreen() {
                   {saving ? (
                     <ActivityIndicator size='small' color='#fff' />
                   ) : (
-                    <Text className='text-white font-bold text-[15px]'>Save Rule</Text>
+                    <Text className='text-white font-bold text-[15px]'>{t('rules.saveRule')}</Text>
                   )}
                 </Pressable>
               </View>
@@ -272,14 +272,14 @@ export default function SmartRulesScreen() {
                 >
                   <Feather name='arrow-left' size={18} color='#000' />
                 </Pressable>
-                <Text className='flex-1 text-[18px] font-bold text-black'>Select Category</Text>
+                <Text className='flex-1 text-[18px] font-bold text-black'>{t('rules.selectCategoryTitle')}</Text>
               </View>
               <View className='mx-4 mt-3 mb-2 bg-white rounded-2xl flex-row items-center px-4 gap-3'>
                 <Feather name='search' size={15} color='#A3A3A3' />
                 <TextInput
                   value={catSearch}
                   onChangeText={setCatSearch}
-                  placeholder='Search categories…'
+                  placeholder={t('rules.searchCategories')}
                   placeholderTextColor='#D4D4D4'
                   className='flex-1 py-3 text-[14px] text-black'
                   autoCapitalize='none'
@@ -301,7 +301,7 @@ export default function SmartRulesScreen() {
                       >
                         <Feather name={cat.icon as any} size={16} color={color} />
                       </View>
-                      <Text className='flex-1 text-[14px] font-medium text-black'>{cat.name}</Text>
+                      <Text className='flex-1 text-[14px] font-medium text-black'>{defaultName(cat.name)}</Text>
                       {isSelected && <Feather name='check' size={16} color='#000' />}
                     </Pressable>
                   );

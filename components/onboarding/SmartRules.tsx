@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, LayoutAnimation, Modal, Platform, Pressable, ScrollView, Text, TextInput, UIManager, View } from 'react-native';
 import { DEFAULT_EXPENSE_CATEGORIES, PARENT_CATEGORY_COLORS } from '@/lib/constants/categories';
 import { useOnboardingStore } from '@/lib/stores/useOnboardingStore';
+import { defaultName, t } from '@/lib/i18n';
+import { Trans } from 'react-i18next';
 
 if (Platform.OS === 'android') {
   UIManager.setLayoutAnimationEnabledExperimental?.(true);
@@ -27,7 +29,7 @@ export function SmartRules({ onNext, onBack }: SmartRulesProps) {
   const [catSearch, setCatSearch] = useState('');
 
   const filteredCats = catSearch.trim()
-    ? ALL_CATS.filter((c) => c.name.toLowerCase().includes(catSearch.toLowerCase()))
+    ? ALL_CATS.filter((c) => defaultName(c.name).toLowerCase().includes(catSearch.toLowerCase()))
     : ALL_CATS;
 
   const addRule = () => {
@@ -78,9 +80,9 @@ export function SmartRules({ onNext, onBack }: SmartRulesProps) {
           >
             <Feather name='arrow-left' size={20} color='#000' />
           </Pressable>
-          <Text className='text-[28px] font-bold text-black'>Smart Rules</Text>
+          <Text className='text-[28px] font-bold text-black'>{t('settings.smartRules')}</Text>
           <Text className='text-neutral-400 text-[15px] mt-2'>
-            Tell us how you want things categorized — no AI needed.
+            {t('onb.rulesSubtitle')}
           </Text>
         </View>
 
@@ -90,20 +92,19 @@ export function SmartRules({ onNext, onBack }: SmartRulesProps) {
             <View className='w-7 h-7 rounded-lg bg-neutral-100 items-center justify-center'>
               <Feather name='zap' size={14} color='#000' />
             </View>
-            <Text className='text-[14px] font-bold text-black'>How it works</Text>
+            <Text className='text-[14px] font-bold text-black'>{t('onb.howItWorks')}</Text>
           </View>
           <Text className='text-[13px] text-neutral-500 leading-5'>
-            When you add a transaction with a title containing your keyword, it's instantly assigned
-            to your chosen category — skipping AI entirely.
+            {t('onb.rulesHowBody')}
           </Text>
           {/* Example */}
           <View className='mt-3 bg-neutral-50 rounded-xl p-3 gap-2'>
             <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider'>
-              Example
+              {t('onb.example')}
             </Text>
             <View className='flex-row items-center gap-2'>
               <View className='bg-orange-50 rounded-lg px-2.5 py-1'>
-                <Text className='text-[12px] font-semibold text-orange-500'>paneer</Text>
+                <Text className='text-[12px] font-semibold text-orange-500'>{t('onb.ruleExampleFood')}</Text>
               </View>
               <Feather name='arrow-right' size={12} color='#A3A3A3' />
               <View className='flex-row items-center gap-1.5'>
@@ -113,12 +114,12 @@ export function SmartRules({ onNext, onBack }: SmartRulesProps) {
                 >
                   <Feather name='shopping-cart' size={10} color={PARENT_CATEGORY_COLORS['Food & Drink']} />
                 </View>
-                <Text className='text-[12px] font-medium text-black'>Groceries</Text>
+                <Text className='text-[12px] font-medium text-black'>{defaultName('Groceries')}</Text>
               </View>
             </View>
             <View className='flex-row items-center gap-2'>
               <View className='bg-green-50 rounded-lg px-2.5 py-1'>
-                <Text className='text-[12px] font-semibold text-green-600'>- diet</Text>
+                <Text className='text-[12px] font-semibold text-green-600'>{t('onb.ruleExampleTag')}</Text>
               </View>
               <Feather name='arrow-right' size={12} color='#A3A3A3' />
               <View className='flex-row items-center gap-1.5'>
@@ -128,11 +129,15 @@ export function SmartRules({ onNext, onBack }: SmartRulesProps) {
                 >
                   <Feather name='activity' size={10} color={PARENT_CATEGORY_COLORS['Health & Wellness']} />
                 </View>
-                <Text className='text-[12px] font-medium text-black'>Gym & Fitness</Text>
+                <Text className='text-[12px] font-medium text-black'>{defaultName('Gym & Fitness')}</Text>
               </View>
             </View>
             <Text className='text-[11px] text-neutral-400 leading-4'>
-              "paneer - diet" → matches <Text className='font-semibold'>- diet</Text> → Gym & Fitness ✓
+              <Trans
+                i18nKey='onb.ruleExampleResult'
+                values={{ food: t('onb.ruleExampleFood'), tag: t('onb.ruleExampleTag'), category: defaultName('Gym & Fitness') }}
+                components={{ b: <Text className='font-semibold' /> }}
+              />
             </Text>
           </View>
         </View>
@@ -152,8 +157,8 @@ export function SmartRules({ onNext, onBack }: SmartRulesProps) {
                   <Feather name={rule.categoryIcon as any} size={16} color={rule.categoryColor} />
                 </View>
                 <View className='flex-1'>
-                  <Text className='text-[14px] font-semibold text-black'>"{rule.keyword}"</Text>
-                  <Text className='text-[12px] text-neutral-400 mt-0.5'>→ {rule.categoryName}</Text>
+                  <Text className='text-[14px] font-semibold text-black'>{t('common.quoted', { text: rule.keyword })}</Text>
+                  <Text className='text-[12px] text-neutral-400 mt-0.5'>→ {defaultName(rule.categoryName)}</Text>
                 </View>
                 <Pressable
                   onPress={() => removeRule(rule.keyword)}
@@ -173,7 +178,7 @@ export function SmartRules({ onNext, onBack }: SmartRulesProps) {
             className='flex-row items-center gap-2 px-3 py-2.5 rounded-xl bg-white border border-dashed border-neutral-300 self-start'
           >
             <Feather name='plus' size={14} color='#A3A3A3' />
-            <Text className='text-[13px] font-medium text-neutral-400'>Add a rule</Text>
+            <Text className='text-[13px] font-medium text-neutral-400'>{t('onb.addRuleLower')}</Text>
           </Pressable>
         </View>
 
@@ -188,7 +193,7 @@ export function SmartRules({ onNext, onBack }: SmartRulesProps) {
           style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
         >
           <Text className='text-white font-bold text-[16px]'>
-            {smartRules.length > 0 ? 'Continue' : 'Skip for now'}
+            {smartRules.length > 0 ? t('common.continue') : t('onb.skipForNow')}
           </Text>
         </Pressable>
       </View>
@@ -213,7 +218,7 @@ export function SmartRules({ onNext, onBack }: SmartRulesProps) {
                   <View className='w-10 h-1 rounded-full bg-neutral-300' />
                 </View>
                 <View className='flex-row items-center justify-between px-6 py-4'>
-                  <Text className='text-[20px] font-bold text-black'>Add a Rule</Text>
+                  <Text className='text-[20px] font-bold text-black'>{t('onb.addRuleTitle')}</Text>
                   <Pressable onPress={closeForm} className='w-9 h-9 rounded-full bg-white items-center justify-center'>
                     <Feather name='x' size={18} color='#000' />
                   </Pressable>
@@ -222,13 +227,13 @@ export function SmartRules({ onNext, onBack }: SmartRulesProps) {
                 <View className='flex-1 px-6'>
                   {/* Keyword input */}
                   <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-3'>
-                    Keyword
+                    {t('rules.keyword')}
                   </Text>
                   <View className='bg-white rounded-xl px-4 py-3 mb-5'>
                     <TextInput
                       value={keyword}
                       onChangeText={setKeyword}
-                      placeholder='e.g. netflix, - diet, rent'
+                      placeholder={t('onb.rulePlaceholder')}
                       placeholderTextColor='#D4D4D4'
                       className='text-[16px] text-black'
                       autoFocus
@@ -238,7 +243,7 @@ export function SmartRules({ onNext, onBack }: SmartRulesProps) {
 
                   {/* Category selector */}
                   <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-3'>
-                    Category
+                    {t('rules.category')}
                   </Text>
                   <Pressable
                     onPress={() => setModalView('category')}
@@ -252,10 +257,10 @@ export function SmartRules({ onNext, onBack }: SmartRulesProps) {
                         >
                           <Feather name={selectedCat.icon as any} size={13} color={selectedCat.color} />
                         </View>
-                        <Text className='flex-1 text-[15px] font-medium text-black'>{selectedCat.name}</Text>
+                        <Text className='flex-1 text-[15px] font-medium text-black'>{defaultName(selectedCat.name)}</Text>
                       </>
                     ) : (
-                      <Text className='flex-1 text-[15px] text-neutral-300'>Select category</Text>
+                      <Text className='flex-1 text-[15px] text-neutral-300'>{t('onb.selectCategoryShort')}</Text>
                     )}
                     <Feather name='chevron-right' size={15} color='#D4D4D4' />
                   </Pressable>
@@ -267,7 +272,7 @@ export function SmartRules({ onNext, onBack }: SmartRulesProps) {
                     onPress={closeForm}
                     className='flex-1 py-3.5 rounded-2xl items-center bg-neutral-200'
                   >
-                    <Text className='text-neutral-600 font-semibold text-[15px]'>Cancel</Text>
+                    <Text className='text-neutral-600 font-semibold text-[15px]'>{t('common.cancel')}</Text>
                   </Pressable>
                   <Pressable
                     onPress={addRule}
@@ -275,7 +280,7 @@ export function SmartRules({ onNext, onBack }: SmartRulesProps) {
                     className='flex-1 py-3.5 rounded-2xl items-center bg-black'
                     style={{ opacity: !keyword.trim() || !selectedCat ? 0.35 : 1 }}
                   >
-                    <Text className='text-white font-bold text-[15px]'>Add Rule</Text>
+                    <Text className='text-white font-bold text-[15px]'>{t('onb.addRule')}</Text>
                   </Pressable>
                 </View>
               </>
@@ -292,7 +297,7 @@ export function SmartRules({ onNext, onBack }: SmartRulesProps) {
                   >
                     <Feather name='arrow-left' size={18} color='#000' />
                   </Pressable>
-                  <Text className='flex-1 text-[20px] font-bold text-black'>Pick a Category</Text>
+                  <Text className='flex-1 text-[20px] font-bold text-black'>{t('onb.pickCategory')}</Text>
                 </View>
 
                 {/* Search */}
@@ -301,7 +306,7 @@ export function SmartRules({ onNext, onBack }: SmartRulesProps) {
                   <TextInput
                     value={catSearch}
                     onChangeText={setCatSearch}
-                    placeholder='Search…'
+                    placeholder={t('common.searchEllipsis')}
                     placeholderTextColor='#D4D4D4'
                     className='flex-1 py-3 text-[14px] text-black'
                     autoCapitalize='none'
@@ -328,7 +333,7 @@ export function SmartRules({ onNext, onBack }: SmartRulesProps) {
                           <Feather name={cat.icon as any} size={16} color={cat.color} />
                         </View>
                         <View className='flex-1'>
-                          <Text className='text-[14px] font-medium text-black'>{cat.name}</Text>
+                          <Text className='text-[14px] font-medium text-black'>{defaultName(cat.name)}</Text>
                           <Text className='text-[11px] text-neutral-400'>{cat.parentCategory}</Text>
                         </View>
                         {isSelected && <Feather name='check' size={16} color='#000' />}

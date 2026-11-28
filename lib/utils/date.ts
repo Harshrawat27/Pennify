@@ -1,12 +1,35 @@
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
+import { appLocale } from '@/lib/i18n';
 
-const MONTH_SHORT = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
+// All month/weekday names come from the device's Intl data in the app's
+// language (e.g. "Februar", "2月", "févr."), so nothing here is hardcoded.
+
+/** Localized month names, January first. */
+export function monthNames(style: 'long' | 'short' | 'narrow' = 'long'): string[] {
+  const loc = appLocale();
+  return Array.from({ length: 12 }, (_, i) =>
+    new Date(2026, i, 1).toLocaleDateString(loc, { month: style })
+  );
+}
+
+/** Localized weekday names, Sunday first (matches Date.getDay()). */
+export function weekdayNames(style: 'long' | 'short' | 'narrow' = 'short'): string[] {
+  const loc = appLocale();
+  // 2026-03-01 is a Sunday
+  return Array.from({ length: 7 }, (_, i) =>
+    new Date(2026, 2, 1 + i).toLocaleDateString(loc, { weekday: style })
+  );
+}
+
+/** Format a Date in the app's language. */
+export function formatDate(d: Date, opts: Intl.DateTimeFormatOptions): string {
+  return d.toLocaleDateString(appLocale(), opts);
+}
+
+/** "YYYY-MM-DD" → localized date, e.g. "15 Feb 2026" / "15. Feb. 2026" / "2026年2月15日" */
+export function formatDateMedium(date: string): string {
+  const d = new Date(date + 'T00:00:00');
+  return formatDate(d, { day: 'numeric', month: 'short', year: 'numeric' });
+}
 
 /** Returns today's date as "YYYY-MM-DD" in the device's local timezone */
 export function localDateString(): string {
@@ -22,16 +45,16 @@ export function currentMonth(): string {
   return localDateString().slice(0, 7);
 }
 
-/** "2026-02" → "February 2026" */
+/** "2026-02" → "February 2026" (localized) */
 export function formatMonthLabel(month: string): string {
   const [y, m] = month.split('-').map(Number);
-  return `${MONTH_NAMES[m - 1]} ${y}`;
+  return formatDate(new Date(y, m - 1, 1), { month: 'long', year: 'numeric' });
 }
 
-/** "2026-02" → "Feb 2026" */
+/** "2026-02" → "Feb 2026" (localized) */
 export function formatMonthShort(month: string): string {
   const [y, m] = month.split('-').map(Number);
-  return `${MONTH_SHORT[m - 1]} ${y}`;
+  return formatDate(new Date(y, m - 1, 1), { month: 'short', year: 'numeric' });
 }
 
 /** "2026-02" → "2026-01" */
@@ -74,8 +97,8 @@ export function getLastNMonths(n: number): string[] {
   return months;
 }
 
-/** "YYYY-MM-DD" → "15 Feb" */
+/** "YYYY-MM-DD" → "15 Feb" (localized) */
 export function formatDateShort(date: string): string {
   const d = new Date(date + 'T00:00:00');
-  return `${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`;
+  return formatDate(d, { day: 'numeric', month: 'short' });
 }

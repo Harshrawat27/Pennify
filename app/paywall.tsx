@@ -25,41 +25,45 @@ import Purchases, {
   PurchasesPackage,
 } from 'react-native-purchases';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { appLocale, t } from '@/lib/i18n';
+import { formatNumber, withSymbol } from '@/lib/utils/currency';
 
 // Master switch for the 3-day free trial. Set to `true` to bring the trial back
 // (also re-add the Introductory Offer to the products in App Store Connect).
 // When `false`, the paywall never shows or grants a trial regardless of Apple eligibility.
 const TRIAL_ENABLED = false;
 
-const TIMELINE_STEPS = [
+const getTimelineSteps = () => [
   {
     icon: 'unlock',
     color: '#F97316',
-    title: 'Today',
-    description: 'Unlock all features — budgets, AI insights, reports & more.',
+    title: t('paywall.stepTodayTitle'),
+    description: t('paywall.stepTodayBody') as string | null,
   },
   {
     icon: 'bell',
     color: '#F97316',
-    title: 'In 2 Days — Reminder',
-    description: "We'll send you a reminder that your trial is ending soon.",
+    title: t('paywall.stepReminderTitle'),
+    description: t('paywall.stepReminderBody') as string | null,
   },
   {
     icon: 'award',
     color: '#000',
-    title: 'In 3 Days — Billing Starts',
-    description: null,
+    title: t('paywall.stepBillingTitle'),
+    description: null as string | null,
   },
 ];
 
-const FEATURES = [
-  'Unlimited budgets & saving goals',
-  'AI-powered expense insights',
-  'Monthly & yearly reports',
-  'Multi-account support',
+const getFeatures = () => [
+  t('paywall.feature1'),
+  t('paywall.feature2'),
+  t('paywall.feature3'),
+  t('paywall.feature4'),
 ];
 
 export default function PaywallScreen() {
+  const TIMELINE_STEPS = getTimelineSteps();
+  const FEATURES = getFeatures();
   const insets = useSafeAreaInsets();
   const { data: session } = authClient.useSession();
   const navigation = useNavigation();
@@ -151,9 +155,14 @@ export default function PaywallScreen() {
   const currencySymbol = yearlyPackage
     ? yearlyPackage.product.priceString.replace(/[\d,.\s]/g, '').trim() || '$'
     : '$';
-  const yearlyPerMonth = yearlyPackage
-    ? `${currencySymbol}${((yearlyPackage.product.price ?? 19.99) / 12).toFixed(2)}/mo`
-    : '$1.67/mo';
+  // RevenueCat gives a localized per-month price (e.g. "1,67 €"); fall back to
+  // our own calculation if it's missing.
+  const yearlyPerMonth = t('paywall.perMonth', {
+    price: yearlyPackage
+      ? (yearlyPackage.product.pricePerMonthString ??
+        withSymbol(formatNumber((yearlyPackage.product.price ?? 19.99) / 12), currencySymbol))
+      : withSymbol(formatNumber(1.67), '$'),
+  });
   const discountPercent = monthlyPackage && yearlyPackage
     ? Math.round(((monthlyPackage.product.price * 12 - yearlyPackage.product.price) / (monthlyPackage.product.price * 12)) * 100)
     : 67;
@@ -161,7 +170,7 @@ export default function PaywallScreen() {
   // Billing date = 3 days from today (only relevant when trial eligible)
   const billingDate = new Date();
   billingDate.setDate(billingDate.getDate() + 3);
-  const billingDateStr = billingDate.toLocaleDateString('en-US', {
+  const billingDateStr = billingDate.toLocaleDateString(appLocale(), {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -177,8 +186,8 @@ export default function PaywallScreen() {
     const pkg = selectedPlan === 'yearly' ? yearlyPackage : monthlyPackage;
     if (!pkg) {
       Alert.alert(
-        'Not available',
-        'Could not load products. Please try again.'
+        t('paywall.notAvailableTitle'),
+        t('paywall.notAvailableBody')
       );
       return;
     }
@@ -187,11 +196,11 @@ export default function PaywallScreen() {
       const { customerInfo } = await Purchases.purchasePackage(pkg);
       if (customerInfo.originalAppUserId !== userId) {
         Alert.alert(
-          'Subscription Found',
-          'This Apple ID already has an active subscription on another account. Tap Restore to transfer it to this account — the previous account will lose access.',
+          t('paywall.subscriptionFoundTitle'),
+          t('paywall.subscriptionFoundBody'),
           [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Restore Instead', onPress: () => handleRestore() },
+            { text: t('common.cancel'), style: 'cancel' },
+            { text: t('paywall.restoreInstead'), onPress: () => handleRestore() },
           ]
         );
         return;
@@ -209,8 +218,8 @@ export default function PaywallScreen() {
     } catch (e: any) {
       if (!e.userCancelled) {
         Alert.alert(
-          'Purchase failed',
-          e.message ?? 'Something went wrong. Please try again.'
+          t('paywall.purchaseFailed'),
+          e.message ?? t('common.somethingWrong')
         );
       }
     } finally {
@@ -223,13 +232,13 @@ export default function PaywallScreen() {
     setIsPurchasing(true);
     try {
       const info = await restorePurchases();
-      if (!info) throw new Error('Could not restore purchases.');
+      if (!info) throw new Error(t('paywall.couldNotRestore'));
       const status = getStatusFromCustomerInfo(info);
 
       if (status === 'none' || status === 'expired') {
         Alert.alert(
-          'No purchases found',
-          'We could not find any active subscriptions to restore.'
+          t('paywall.noPurchasesTitle'),
+          t('paywall.noPurchasesBody')
         );
         return;
       }
@@ -238,12 +247,12 @@ export default function PaywallScreen() {
 
       if (isTransfer) {
         Alert.alert(
-          'Transfer Subscription',
-          'This subscription belongs to another account. Transferring it will move it to this account and the previous account will lose access.',
+          t('paywall.transferTitle'),
+          t('paywall.transferBody'),
           [
-            { text: 'Cancel', style: 'cancel' },
+            { text: t('common.cancel'), style: 'cancel' },
             {
-              text: 'Transfer & Restore',
+              text: t('paywall.transferRestore'),
               onPress: async () => {
                 try {
                   if (authenticatedUserId) {
@@ -271,17 +280,17 @@ export default function PaywallScreen() {
         router.replace('/(tabs)');
       }
     } catch (e: any) {
-      Alert.alert('Restore failed', e.message ?? 'Something went wrong.');
+      Alert.alert(t('paywall.restoreFailed'), e.message ?? t('common.somethingWrong'));
     } finally {
       setIsPurchasing(false);
     }
   }
 
   async function handleSignOut() {
-    Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('paywall.signOut'), t('paywall.signOutBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Sign Out',
+        text: t('paywall.signOut'),
         style: 'destructive',
         onPress: async () => {
           await Purchases.logOut().catch(() => {});
@@ -294,12 +303,12 @@ export default function PaywallScreen() {
 
   function handleDeleteAccount() {
     Alert.alert(
-      'Delete Account',
-      'This will permanently delete your account and all your data. This cannot be undone.',
+      t('settings.deleteAccount'),
+      t('settings.deleteAccountBody'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete Account',
+          text: t('settings.deleteAccount'),
           style: 'destructive',
           onPress: async () => {
             const userId = session?.user?.id;
@@ -323,7 +332,7 @@ export default function PaywallScreen() {
       <View className='flex-1 bg-white items-center justify-center'>
         <ActivityIndicator size='large' color='#000' />
         <Text className='text-neutral-500 text-[14px] mt-4'>
-          Deleting account…
+          {t('paywall.deletingAccount')}
         </Text>
       </View>
     );
@@ -344,7 +353,7 @@ export default function PaywallScreen() {
           <Text
             className={`text-[15px] ${isPurchasing ? 'text-neutral-300' : 'text-neutral-500'}`}
           >
-            Restore
+            {t('paywall.restore')}
           </Text>
         </Pressable>
       </View>
@@ -367,7 +376,7 @@ export default function PaywallScreen() {
                 }}
               >
                 <Text className='text-[30px] font-extrabold text-black text-center leading-9'>
-                  Start your 3-day{'\n'}FREE trial to continue.
+                  {t('paywall.trialTitle')}
                 </Text>
               </Animated.View>
               {/* Monthly title */}
@@ -380,14 +389,14 @@ export default function PaywallScreen() {
                 }}
               >
                 <Text className='text-[30px] font-extrabold text-black text-center leading-9'>
-                  Subscribe to{'\n'}continue.
+                  {t('paywall.subscribeTitle')}
                 </Text>
               </Animated.View>
             </>
           ) : (
             // No trial — same title for both plans
             <Text className='text-[30px] font-extrabold text-black text-center leading-9'>
-              Subscribe to{'\n'}continue.
+              {t('paywall.subscribeTitle')}
             </Text>
           )}
         </View>
@@ -409,7 +418,7 @@ export default function PaywallScreen() {
                   const isLast = i === TIMELINE_STEPS.length - 1;
                   const description =
                     step.description ??
-                    `You'll be charged on ${billingDateStr} unless you cancel anytime before.`;
+                    t('paywall.stepBillingBody', { date: billingDateStr });
                   return (
                     <View key={i} className='flex-row gap-4'>
                       <View className='items-center' style={{ width: 44 }}>
@@ -509,10 +518,10 @@ export default function PaywallScreen() {
             }}
           >
             <Text className='text-[14px] font-semibold text-black'>
-              Monthly
+              {t('paywall.monthly')}
             </Text>
             <Text className='text-[14px] font-bold text-black mt-1'>
-              {monthlyPrice} /mo
+              {t('paywall.perMonth', { price: monthlyPrice })}
             </Text>
             <View
               style={{
@@ -558,17 +567,17 @@ export default function PaywallScreen() {
               >
                 <View className='bg-black rounded-full px-3 py-1'>
                   <Text className='text-white text-[11px] font-bold tracking-wide'>
-                    3 DAYS FREE
+                    {t('paywall.threeDaysFree')}
                   </Text>
                 </View>
               </View>
             )}
-            <Text className='text-[14px] font-semibold text-black'>Yearly</Text>
+            <Text className='text-[14px] font-semibold text-black'>{t('paywall.yearly')}</Text>
             <Text className='text-[14px] font-bold text-black mt-1'>
               {yearlyPerMonth}
             </Text>
             <Text className='text-[11px] text-neutral-400 mt-0.5'>
-              Save {discountPercent}% vs monthly
+              {t('paywall.saveVsMonthly', { percent: discountPercent })}
             </Text>
             <View
               style={{
@@ -611,7 +620,7 @@ export default function PaywallScreen() {
             >
               <Feather name='check' size={14} color='#000' />
               <Text className='text-[14px] font-semibold text-black'>
-                No Payment Due Now
+                {t('paywall.noPaymentDue')}
               </Text>
             </Animated.View>
           )}
@@ -637,7 +646,7 @@ export default function PaywallScreen() {
                   position: 'absolute',
                 }}
               >
-                Start My 3-Day Free Trial
+                {t('paywall.startTrial')}
               </Animated.Text>
               <Animated.Text
                 style={{
@@ -648,7 +657,7 @@ export default function PaywallScreen() {
                   position: 'absolute',
                 }}
               >
-                Subscribe Monthly · {monthlyPrice}
+                {t('paywall.subscribeMonthly', { price: monthlyPrice })}
               </Animated.Text>
             </>
           ) : (
@@ -662,7 +671,7 @@ export default function PaywallScreen() {
                   position: 'absolute',
                 }}
               >
-                Subscribe Yearly · {yearlyPrice}
+                {t('paywall.subscribeYearly', { price: yearlyPrice })}
               </Animated.Text>
               <Animated.Text
                 style={{
@@ -673,7 +682,7 @@ export default function PaywallScreen() {
                   position: 'absolute',
                 }}
               >
-                Subscribe Monthly · {monthlyPrice}
+                {t('paywall.subscribeMonthly', { price: monthlyPrice })}
               </Animated.Text>
             </>
           )}
@@ -702,8 +711,7 @@ export default function PaywallScreen() {
                   right: 32,
                 }}
               >
-                3 days free, then {yearlyPrice} per year ({yearlyPerMonth}).
-                Cancel anytime before {billingDateStr}.
+                {t('paywall.legalTrial', { price: yearlyPrice, perMonth: yearlyPerMonth, date: billingDateStr })}
               </Animated.Text>
               <Animated.Text
                 style={{
@@ -717,8 +725,7 @@ export default function PaywallScreen() {
                   right: 32,
                 }}
               >
-                {monthlyPrice}/month. Auto-renews unless cancelled 24 hours
-                before renewal.
+                {t('paywall.legalMonthly', { price: monthlyPrice })}
               </Animated.Text>
             </>
           ) : (
@@ -735,8 +742,7 @@ export default function PaywallScreen() {
                   right: 32,
                 }}
               >
-                {yearlyPrice}/year ({yearlyPerMonth}). Auto-renews unless
-                cancelled 24 hours before renewal.
+                {t('paywall.legalYearly', { price: yearlyPrice, perMonth: yearlyPerMonth })}
               </Animated.Text>
               <Animated.Text
                 style={{
@@ -750,8 +756,7 @@ export default function PaywallScreen() {
                   right: 32,
                 }}
               >
-                {monthlyPrice}/month. Auto-renews unless cancelled 24 hours
-                before renewal.
+                {t('paywall.legalMonthly', { price: monthlyPrice })}
               </Animated.Text>
             </>
           )}

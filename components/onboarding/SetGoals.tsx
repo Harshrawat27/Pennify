@@ -1,6 +1,6 @@
 import type { FeatherIcon } from '@/lib/models/types';
 import { useOnboardingStore } from '@/lib/stores/useOnboardingStore';
-import { getCurrencySymbol } from '@/lib/utils/currency';
+import { formatCurrency, getCurrencySymbol, parseAmount } from '@/lib/utils/currency';
 import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
 import {
@@ -13,6 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { t } from '@/lib/i18n';
 
 const GOAL_ICONS: { icon: FeatherIcon; label: string }[] = [
   { icon: 'shield', label: 'Emergency' },
@@ -91,10 +92,10 @@ export function SetGoals({ onNext, onBack }: SetGoalsProps) {
             <Feather name='arrow-left' size={20} color='#000' />
           </Pressable>
           <Text className='text-[28px] font-bold text-black'>
-            Savings goals
+            {t('onb.goalsTitle')}
           </Text>
           <Text className='text-neutral-400 text-[15px] mt-2'>
-            What are you saving for? Add your goals.
+            {t('onb.goalsBody')}
           </Text>
         </View>
 
@@ -116,8 +117,7 @@ export function SetGoals({ onNext, onBack }: SetGoalsProps) {
                   {g.name}
                 </Text>
                 <Text className='text-[12px] text-neutral-400 mt-0.5'>
-                  Target: {getCurrencySymbol(currency)}
-                  {g.target}
+                  {t('onb.target', { amount: formatCurrency(parseAmount(String(g.target)), currency) })}
                 </Text>
               </View>
               <Pressable onPress={() => removeGoal(i)} className='p-2'>
@@ -134,7 +134,7 @@ export function SetGoals({ onNext, onBack }: SetGoalsProps) {
         >
           <Feather name='plus' size={18} color='#A3A3A3' />
           <Text className='text-[14px] font-medium text-neutral-400'>
-            Add Goal
+            {t('goal.addGoal')}
           </Text>
         </Pressable>
 
@@ -149,7 +149,7 @@ export function SetGoals({ onNext, onBack }: SetGoalsProps) {
           style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
         >
           <Text className='text-white font-bold text-[16px]'>
-            {goals.length > 0 ? `Continue (${goals.length} goals)` : 'Continue'}
+            {goals.length > 0 ? t('onb.continueGoals', { count: goals.length }) : t('common.continue')}
           </Text>
         </Pressable>
       </View>
@@ -172,7 +172,7 @@ export function SetGoals({ onNext, onBack }: SetGoalsProps) {
               <View className='w-10 h-1 rounded-full bg-neutral-300' />
             </View>
             <View className='flex-row items-center justify-between px-6 py-4'>
-              <Text className='text-[20px] font-bold text-black'>Add Goal</Text>
+              <Text className='text-[20px] font-bold text-black'>{t('goal.addGoal')}</Text>
               <Pressable
                 onPress={closeForm}
                 className='w-9 h-9 rounded-full bg-white items-center justify-center'
@@ -188,13 +188,13 @@ export function SetGoals({ onNext, onBack }: SetGoalsProps) {
             >
               {/* Goal name */}
               <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-3'>
-                Goal Name
+                {t('goal.goalName')}
               </Text>
               <View className='bg-white rounded-xl px-4 py-3 mb-5'>
                 <TextInput
                   value={newName}
                   onChangeText={setNewName}
-                  placeholder='e.g. Vacation, New Laptop...'
+                  placeholder={t('goal.namePlaceholder')}
                   placeholderTextColor='#D4D4D4'
                   className='text-[16px] text-black'
                   autoFocus
@@ -203,7 +203,7 @@ export function SetGoals({ onNext, onBack }: SetGoalsProps) {
 
               {/* Target amount */}
               <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-3'>
-                Target Amount
+                {t('goal.targetAmount')}
               </Text>
               <View className='flex-row items-center bg-white rounded-xl px-4 py-3 mb-5 gap-1'>
                 <Text className='text-[20px] font-bold text-black'>
@@ -221,7 +221,7 @@ export function SetGoals({ onNext, onBack }: SetGoalsProps) {
 
               {/* Icon picker */}
               <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-3'>
-                Icon
+                {t('goal.icon')}
               </Text>
               <View className='flex-row flex-wrap gap-3 mb-5'>
                 {GOAL_ICONS.map((item) => (
@@ -243,7 +243,7 @@ export function SetGoals({ onNext, onBack }: SetGoalsProps) {
 
               {/* Color picker */}
               <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-3'>
-                Color
+                {t('goal.color')}
               </Text>
               <View className='flex-row gap-3 mb-6'>
                 {GOAL_COLORS.map((color) => (
@@ -270,7 +270,7 @@ export function SetGoals({ onNext, onBack }: SetGoalsProps) {
                 className='flex-1 py-3.5 rounded-2xl items-center bg-neutral-200'
               >
                 <Text className='text-neutral-600 font-semibold text-[15px]'>
-                  Cancel
+                  {t('common.cancel')}
                 </Text>
               </Pressable>
               <Pressable
@@ -282,7 +282,7 @@ export function SetGoals({ onNext, onBack }: SetGoalsProps) {
                     : 'bg-neutral-300'
                 }`}
               >
-                <Text className='text-[15px] font-bold text-white'>Add</Text>
+                <Text className='text-[15px] font-bold text-white'>{t('common.add')}</Text>
               </Pressable>
             </View>
           </View>

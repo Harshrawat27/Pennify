@@ -1,4 +1,5 @@
 import { Modal, Pressable, Text, View } from 'react-native';
+import { t } from '@/lib/i18n';
 
 interface ConfirmationDialogProps {
   visible: boolean;
@@ -15,8 +16,8 @@ export function ConfirmationDialog({
   visible,
   title,
   message,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel = t('common.confirm'),
+  cancelLabel = t('common.cancel'),
   destructive = false,
   onConfirm,
   onCancel,

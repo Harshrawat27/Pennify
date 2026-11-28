@@ -11,6 +11,11 @@ struct SpendlerEntry: TimelineEntry {
     let currencySymbol: String
     let lastTxTitle: String
     let lastTxAmount: String
+    var labelToday: String = "Today"
+    var labelMonth: String = "This Month"
+    var labelLast: String = "Last"
+    var labelPercentOf: String = "{p}% of {a}"
+    var labelOf: String = "of {a}"
 }
 
 // MARK: - Data Reader
@@ -23,6 +28,12 @@ private func readData() -> SpendlerEntry {
     let symbol        = defaults?.string(forKey: "spendler_currency_symbol") ?? "$"
     let lastTitle     = defaults?.string(forKey: "spendler_last_tx_title") ?? ""
     let lastAmount    = defaults?.string(forKey: "spendler_last_tx_amount") ?? ""
+    // Labels are written by the app in its current language (English fallback)
+    let labelToday     = defaults?.string(forKey: "spendler_label_today") ?? "Today"
+    let labelMonth     = defaults?.string(forKey: "spendler_label_month") ?? "This Month"
+    let labelLast      = defaults?.string(forKey: "spendler_label_last") ?? "Last"
+    let labelPercentOf = defaults?.string(forKey: "spendler_label_percent_of") ?? "{p}% of {a}"
+    let labelOf        = defaults?.string(forKey: "spendler_label_of") ?? "of {a}"
 
     return SpendlerEntry(
         date: Date(),
@@ -31,7 +42,12 @@ private func readData() -> SpendlerEntry {
         monthlyBudget: monthlyBudget,
         currencySymbol: symbol,
         lastTxTitle: lastTitle,
-        lastTxAmount: lastAmount
+        lastTxAmount: lastAmount,
+        labelToday: labelToday,
+        labelMonth: labelMonth,
+        labelLast: labelLast,
+        labelPercentOf: labelPercentOf,
+        labelOf: labelOf
     )
 }
 
@@ -56,6 +72,17 @@ struct SpendlerProvider: TimelineProvider {
 
 // MARK: - Helpers
 
+/// Widget gallery description in the phone's language.
+private func widgetDescription() -> String {
+    let lang = String(Locale.preferredLanguages.first?.prefix(2) ?? "en")
+    switch lang {
+    case "de": return "Behalte deine täglichen und monatlichen Ausgaben im Blick."
+    case "ja": return "今日と今月の支出をひと目で確認できます。"
+    case "fr": return "Suivez vos dépenses du jour et du mois."
+    default: return "Track your daily and monthly spending."
+    }
+}
+
 private func formatAmount(_ value: Double, symbol: String) -> String {
     if value >= 1000 {
         return "\(symbol)\(String(format: "%.1f", value / 1000))k"
@@ -75,7 +102,7 @@ struct SmallWidgetView: View {
         VStack(alignment: .leading, spacing: 0) {
             // Top row: Today label + add button
             HStack {
-                Text("Today")
+                Text(entry.labelToday)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(.white.opacity(0.6))
                 Spacer()
@@ -113,7 +140,9 @@ struct SmallWidgetView: View {
                 .frame(height: 3)
                 .padding(.top, 6)
 
-                Text("\(Int((entry.monthlySpent / entry.monthlyBudget) * 100))% of \(formatAmount(entry.monthlyBudget, symbol: entry.currencySymbol))")
+                Text(entry.labelPercentOf
+                    .replacingOccurrences(of: "{p}", with: "\(Int((entry.monthlySpent / entry.monthlyBudget) * 100))")
+                    .replacingOccurrences(of: "{a}", with: formatAmount(entry.monthlyBudget, symbol: entry.currencySymbol)))
                     .font(.system(size: 9, weight: .medium))
                     .foregroundColor(.white.opacity(0.5))
                     .padding(.top, 3)
@@ -135,7 +164,7 @@ struct MediumWidgetView: View {
             // Left: today's spending
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text("Today")
+                    Text(entry.labelToday)
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(.white.opacity(0.6))
                     Spacer()
@@ -176,7 +205,7 @@ struct MediumWidgetView: View {
 
             // Right: monthly budget + last transaction
             VStack(alignment: .leading, spacing: 0) {
-                Text("This Month")
+                Text(entry.labelMonth)
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundColor(.white.opacity(0.5))
                     .textCase(.uppercase)
@@ -201,7 +230,7 @@ struct MediumWidgetView: View {
                     .frame(height: 3)
                     .padding(.top, 5)
 
-                    Text("of \(formatAmount(entry.monthlyBudget, symbol: entry.currencySymbol))")
+                    Text(entry.labelOf.replacingOccurrences(of: "{a}", with: formatAmount(entry.monthlyBudget, symbol: entry.currencySymbol)))
                         .font(.system(size: 9))
                         .foregroundColor(.white.opacity(0.4))
                         .padding(.top, 3)
@@ -215,7 +244,7 @@ struct MediumWidgetView: View {
                         .background(Color.white.opacity(0.1))
                         .padding(.bottom, 6)
 
-                    Text("Last")
+                    Text(entry.labelLast)
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundColor(.white.opacity(0.4))
                         .textCase(.uppercase)
@@ -250,7 +279,7 @@ struct SpendlerWidget: Widget {
             SpendlerWidgetView(entry: entry)
         }
         .configurationDisplayName("Spendler")
-        .description("Track your daily and monthly spending.")
+        .description(widgetDescription())
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

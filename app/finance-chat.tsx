@@ -16,6 +16,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { currentLanguage, t } from '@/lib/i18n';
 
 // Simple markdown renderer that handles tables, bold, lists
 function MarkdownView({ content }: { content: string }) {
@@ -132,12 +133,12 @@ type Message = {
   streaming?: boolean;
 };
 
-const SUGGESTED = [
-  'How much did I spend this month?',
-  'What is my top spending category?',
-  'Show my spending by category',
-  'How does this month compare to last month?',
-];
+const SUGGESTED_KEYS = [
+  'chat.suggest1',
+  'chat.suggest2',
+  'chat.suggest3',
+  'chat.suggest4',
+] as const;
 
 export default function FinanceChatScreen() {
   const { data: session } = authClient.useSession();
@@ -200,6 +201,8 @@ export default function FinanceChatScreen() {
         currency: currency,
         monthlyBudget: monthlyBudgetData?.budget ?? null,
       },
+      // Penny answers in the app's language
+      language: currentLanguage(),
     });
 
     // React Native fetch doesn't support response.body ReadableStream
@@ -251,7 +254,7 @@ export default function FinanceChatScreen() {
           m.id === assistantId
             ? {
                 ...m,
-                content: 'Something went wrong. Please try again.',
+                content: t('common.somethingWrong'),
                 streaming: false,
               }
             : m
@@ -280,11 +283,11 @@ export default function FinanceChatScreen() {
           <Feather name='arrow-left' size={18} color='#000' />
         </Pressable>
         <View className='flex-1'>
-          <Text className='text-[18px] font-bold text-black'>Ask Penny</Text>
+          <Text className='text-[18px] font-bold text-black'>{t('settings.askPenny')}</Text>
           <Text className='text-[12px] text-neutral-400'>
             {isDataReady
-              ? `${transactions.length} transactions loaded`
-              : 'Loading your data…'}
+              ? t('chat.transactionsLoaded', { count: transactions.length })
+              : t('chat.loadingData')}
           </Text>
         </View>
         {messages.length > 0 && (
@@ -313,18 +316,17 @@ export default function FinanceChatScreen() {
                 <Feather name='zap' size={28} color='#fff' />
               </View>
               <Text className='text-[18px] font-bold text-black'>
-                Hi, I'm Penny
+                {t('chat.hi')}
               </Text>
               <Text className='text-[14px] text-neutral-400 text-center mt-1 px-8'>
-                Ask me anything about your finances — spending, trends,
-                categories.
+                {t('chat.intro')}
               </Text>
             </View>
             <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-3'>
-              Suggestions
+              {t('chat.suggestions')}
             </Text>
             <View className='gap-2'>
-              {SUGGESTED.map((s) => (
+              {SUGGESTED_KEYS.map((k) => t(k)).map((s) => (
                 <Pressable
                   key={s}
                   onPress={() => sendMessage(s)}
@@ -374,7 +376,7 @@ export default function FinanceChatScreen() {
             value={input}
             onChangeText={setInput}
             placeholder={
-              isDataReady ? 'Ask about your finances…' : 'Loading data…'
+              isDataReady ? t('chat.placeholder') : t('chat.loadingShort')
             }
             placeholderTextColor='#A3A3A3'
             className='flex-1 text-[14px] text-black'

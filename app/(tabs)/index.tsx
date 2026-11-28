@@ -5,8 +5,8 @@ import { useAuthenticatedUserId } from '@/lib/hooks/useAuthenticatedUserId';
 import { useCachedCurrency } from '@/lib/hooks/useCachedCurrency';
 import { useWidgetSync } from '@/lib/hooks/useWidgetSync';
 import { usePendingStore } from '@/lib/stores/usePendingStore';
-import { formatCurrency } from '@/lib/utils/currency';
-import { currentMonth, formatMonthLabel, prevMonth } from '@/lib/utils/date';
+import { formatCurrency, getCurrencySymbol, parseAmount } from '@/lib/utils/currency';
+import { currentMonth, formatDate, formatDateShort, formatMonthLabel, prevMonth } from '@/lib/utils/date';
 import { Feather } from '@expo/vector-icons';
 import { useMutation, useQuery } from 'convex/react';
 import { router } from 'expo-router';
@@ -23,6 +23,7 @@ import {
   View,
 } from 'react-native';
 import { Circle, Svg } from 'react-native-svg';
+import { defaultName, t } from '@/lib/i18n';
 function SkeletonBox({
   width,
   height,
@@ -170,7 +171,7 @@ export default function HomeScreen() {
 
   async function handleSaveBalance() {
     if (!userId) return;
-    const desired = parseFloat(balanceInput);
+    const desired = parseAmount(balanceInput);
     if (isNaN(desired)) return;
     setIsSavingBalance(true);
     try {
@@ -201,7 +202,7 @@ export default function HomeScreen() {
   });
 
   const now = new Date();
-  const todayFormatted = now.toLocaleDateString('en-US', {
+  const todayFormatted = formatDate(now, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -296,7 +297,7 @@ export default function HomeScreen() {
                     className='flex-row items-center gap-2'
                   >
                     <Text className='text-neutral-500 text-[14px] tracking-widest uppercase'>
-                      {isBudgetMode ? 'Budget Remaining' : 'Current Balance'}
+                      {isBudgetMode ? t('home.budgetRemaining') : t('home.currentBalance')}
                     </Text>
                     <Feather
                       name={isHidden ? 'eye-off' : 'eye'}
@@ -350,7 +351,7 @@ export default function HomeScreen() {
             <View className='flex-row justify-between items-center'>
               <View className='flex-row items-center gap-2'>
                 <Text className='text-[18px] font-bold text-black'>
-                  Your Money
+                  {t('home.yourMoney')}
                 </Text>
                 <Feather name='info' size={15} color='#D4D4D4' />
               </View>
@@ -359,7 +360,7 @@ export default function HomeScreen() {
                 className='flex-row items-center gap-1'
               >
                 <Text className='text-[13px] text-neutral-400 font-medium'>
-                  Details
+                  {t('home.details')}
                 </Text>
                 <Feather name='chevron-right' size={15} color='#A3A3A3' />
               </Pressable>
@@ -372,7 +373,7 @@ export default function HomeScreen() {
                   <Feather name='arrow-up-right' size={20} color='#000' />
                 </View>
                 <View className='flex-row items-center gap-1.5 mb-1'>
-                  <Text className='text-neutral-400 text-[13px]'>Income</Text>
+                  <Text className='text-neutral-400 text-[13px]'>{t('common.income')}</Text>
                   <Feather name='info' size={11} color='#D4D4D4' />
                 </View>
                 {monthlyStats === undefined ? (
@@ -402,7 +403,7 @@ export default function HomeScreen() {
                           className='text-[11px] font-semibold'
                           style={{ color: '#059669' }}
                         >
-                          New this month
+                          {t('home.newThisMonth')}
                         </Text>
                       </View>
                     );
@@ -421,7 +422,7 @@ export default function HomeScreen() {
                         className='text-[11px] font-semibold'
                         style={{ color: isUp ? '#059669' : '#DC2626' }}
                       >
-                        {absDelta}% vs last month
+                        {t('home.vsLastMonth', { percent: absDelta })}
                       </Text>
                     </View>
                   );
@@ -480,7 +481,7 @@ export default function HomeScreen() {
                             {pctLabel}%
                           </Text>
                           <Text className='text-neutral-400 text-[10px] font-medium uppercase tracking-wide'>
-                            spent
+                            {t('home.spent')}
                           </Text>
                           <Text className='text-black text-[12px] font-semibold mt-1'>
                             {formatCurrency(expenses, currency)}
@@ -518,7 +519,7 @@ export default function HomeScreen() {
           <View className='px-6 mt-8'>
             <View className='flex-row justify-between items-center'>
               <Text className='text-[18px] font-bold text-black'>
-                Transactions
+                {t('home.transactions')}
               </Text>
               <View className='flex-row items-center gap-4'>
                 <Pressable onPress={() => router.push('/bookmarks')}>
@@ -534,7 +535,7 @@ export default function HomeScreen() {
                   className='border border-neutral-300 rounded-full px-3.5 py-1.5'
                 >
                   <Text className='text-[11px] text-neutral-500 font-medium'>
-                    For the Period
+                    {t('home.forThePeriod')}
                   </Text>
                 </Pressable>
               </View>
@@ -548,7 +549,7 @@ export default function HomeScreen() {
                 <SkeletonBox width={80} height={13} borderRadius={4} />
               ) : (
                 <Text className='text-[13px] text-black font-bold'>
-                  {transactions.length} transactions
+                  {t('home.transactionCount', { count: transactions.length })}
                 </Text>
               )}
             </View>
@@ -567,10 +568,10 @@ export default function HomeScreen() {
               <View className='bg-white rounded-2xl p-8 items-center'>
                 <Feather name='inbox' size={32} color='#D4D4D4' />
                 <Text className='text-neutral-400 text-[14px] mt-3'>
-                  No transactions yet
+                  {t('home.noTransactions')}
                 </Text>
                 <Text className='text-neutral-300 text-[12px] mt-1'>
-                  Tap + to add one
+                  {t('home.tapToAdd')}
                 </Text>
               </View>
             ) : (
@@ -597,7 +598,7 @@ export default function HomeScreen() {
                           <View className='flex-row items-center gap-1'>
                             <Feather name='tag' size={10} color='#A3A3A3' />
                             <Text className='text-neutral-400 text-[11px]'>
-                              {tx.categoryName}
+                              {defaultName(tx.categoryName)}
                             </Text>
                           </View>
                         </View>
@@ -613,14 +614,14 @@ export default function HomeScreen() {
                         <View className='flex-row items-center gap-1'>
                           <Feather name='cloud' size={10} color='#A3A3A3' />
                           <Text className='text-neutral-400 text-[10px]'>
-                            Syncing
+                            {t('home.syncing')}
                           </Text>
                         </View>
                       </View>
                     </View>
                     {tx.note ? (
                       <Text className='text-neutral-400 text-[12px] mt-2 ml-[62px]'>
-                        {tx.note}
+                        {defaultName(tx.note)}
                       </Text>
                     ) : null}
                   </View>
@@ -661,7 +662,7 @@ export default function HomeScreen() {
                                 className='text-[10px] font-medium'
                                 style={{ color: tx.categoryColor }}
                               >
-                                {tx.categoryName}
+                                {defaultName(tx.categoryName)}
                               </Text>
                             </View>
                             {tx.accountName ? (
@@ -672,7 +673,7 @@ export default function HomeScreen() {
                                   color='#A3A3A3'
                                 />
                                 <Text className='text-neutral-400 text-[11px]'>
-                                  {tx.accountName}
+                                  {defaultName(tx.accountName)}
                                 </Text>
                               </View>
                             ) : null}
@@ -689,7 +690,7 @@ export default function HomeScreen() {
                       </View>
                       {tx.note ? (
                         <Text className='text-neutral-400 text-[12px] mt-2 ml-[62px]'>
-                          {tx.note}
+                          {defaultName(tx.note)}
                         </Text>
                       ) : null}
                     </Pressable>
@@ -705,7 +706,7 @@ export default function HomeScreen() {
                 className='flex-row items-center justify-center bg-white rounded-2xl p-4 mb-3 gap-2'
               >
                 <Text className='text-[14px] font-semibold text-black'>
-                  View all {transactions.length} transactions
+                  {t('home.viewAll', { count: transactions.length })}
                 </Text>
                 <Feather name='arrow-right' size={15} color='#000' />
               </Pressable>
@@ -732,7 +733,7 @@ export default function HomeScreen() {
           </View>
           <View className='px-6 pt-4 pb-4 flex-row justify-between items-center'>
             <Text className='text-[20px] font-bold text-black'>
-              Edit Balance
+              {t('home.editBalance')}
             </Text>
             <Pressable
               onPress={() => setShowEditBalance(false)}
@@ -744,17 +745,11 @@ export default function HomeScreen() {
 
           <View className='mx-6 mt-2 bg-white rounded-2xl p-5'>
             <Text className='text-[12px] text-neutral-400 font-medium uppercase tracking-wider mb-3'>
-              What should your balance show?
+              {t('home.balanceQuestion')}
             </Text>
             <View className='flex-row items-center'>
               <Text className='text-[32px] font-bold text-black mr-1'>
-                {currency === 'INR'
-                  ? '₹'
-                  : currency === 'USD'
-                    ? '$'
-                    : currency === 'EUR'
-                      ? '€'
-                      : currency}
+                {getCurrencySymbol(currency)}
               </Text>
               <TextInput
                 value={balanceInput}
@@ -776,9 +771,7 @@ export default function HomeScreen() {
               style={{ marginTop: 2 }}
             />
             <Text className='flex-1 text-[12px] text-neutral-400 leading-relaxed'>
-              This sets what your balance displays as right now. Your existing
-              transactions stay untouched — we'll adjust the offset
-              automatically.
+              {t('home.balanceInfo')}
             </Text>
           </View>
 
@@ -789,7 +782,7 @@ export default function HomeScreen() {
               className={`py-4 rounded-2xl items-center ${balanceInput && !isSavingBalance ? 'bg-black' : 'bg-neutral-300'}`}
             >
               <Text className='text-white font-bold text-[16px]'>
-                {isSavingBalance ? 'Saving...' : 'Update Balance'}
+                {isSavingBalance ? t('common.saving') : t('home.updateBalance')}
               </Text>
             </Pressable>
           </View>
@@ -809,7 +802,7 @@ export default function HomeScreen() {
           </View>
           <View className='px-6 pt-4 pb-4 flex-row justify-between items-center'>
             <Text className='text-[20px] font-bold text-black'>
-              Notifications
+              {t('home.notifications')}
             </Text>
             <Pressable
               onPress={() => setShowNotifications(false)}
@@ -827,7 +820,7 @@ export default function HomeScreen() {
             {announcements && announcements.length > 0 && (
               <>
                 <Text className='text-[12px] text-neutral-400 font-semibold uppercase tracking-wider mb-2'>
-                  From Spendler
+                  {t('home.fromSpendler')}
                 </Text>
                 {announcements.map((a) => (
                   <View key={a._id} className='bg-white rounded-2xl p-4 mb-3'>
@@ -851,7 +844,7 @@ export default function HomeScreen() {
                             className='flex-row items-center gap-1.5 mt-3 self-start bg-black rounded-full px-3 py-1.5'
                           >
                             <Text className='text-white text-[12px] font-semibold'>
-                              {a.linkLabel ?? 'View'}
+                              {a.linkLabel ?? t('home.view')}
                             </Text>
                             <Feather
                               name='arrow-right'
@@ -875,10 +868,10 @@ export default function HomeScreen() {
               <View className='bg-white rounded-2xl p-10 items-center mt-2'>
                 <Feather name='check-circle' size={32} color='#D4D4D4' />
                 <Text className='text-neutral-400 text-[14px] font-medium mt-3'>
-                  You're all caught up!
+                  {t('home.allCaughtUp')}
                 </Text>
                 <Text className='text-neutral-300 text-[12px] mt-1 text-center'>
-                  No upcoming payments or budget alerts
+                  {t('home.noAlerts')}
                 </Text>
               </View>
             ) : notifications.length > 0 ? (
@@ -908,12 +901,12 @@ export default function HomeScreen() {
                         </View>
                         <View className='flex-1'>
                           <Text className='text-[14px] font-bold text-black'>
-                            {isOver ? 'Budget Exceeded!' : 'Budget Alert — 80%'}
+                            {isOver ? t('home.budgetExceeded') : t('home.budgetAlert80')}
                           </Text>
                           <Text className='text-[12px] text-neutral-400 mt-0.5'>
                             {isOver
-                              ? `You've spent ${n.percent}% of your monthly budget`
-                              : `You've used ${n.percent}% of your monthly budget`}
+                              ? t('home.budgetSpentPercent', { percent: n.percent })
+                              : t('home.budgetUsedPercent', { percent: n.percent })}
                           </Text>
                           <View className='h-1.5 bg-neutral-100 rounded-full mt-2'>
                             <View
@@ -933,7 +926,7 @@ export default function HomeScreen() {
                 {notifications.filter((n) => n.type === 'recurring_due')
                   .length > 0 && (
                   <Text className='text-[12px] text-neutral-400 font-semibold uppercase tracking-wider mb-2 mt-1'>
-                    Upcoming Payments
+                    {t('home.upcomingPayments')}
                   </Text>
                 )}
                 {notifications
@@ -943,10 +936,10 @@ export default function HomeScreen() {
                     const isToday = n.daysUntil === 0;
                     const isTomorrow = n.daysUntil === 1;
                     const label = isToday
-                      ? 'Due today'
+                      ? t('home.dueToday')
                       : isTomorrow
-                        ? 'Due tomorrow'
-                        : `Due in ${n.daysUntil} days`;
+                        ? t('home.dueTomorrow')
+                        : t('home.dueInDays', { count: n.daysUntil });
                     return (
                       <Pressable
                         key={n.id}
@@ -970,7 +963,7 @@ export default function HomeScreen() {
                             {n.name}
                           </Text>
                           <Text className='text-[12px] text-neutral-400 mt-0.5'>
-                            {label} · {n.nextDue}
+                            {label} · {formatDateShort(n.nextDue)}
                           </Text>
                         </View>
                         <Text
@@ -1000,7 +993,7 @@ export default function HomeScreen() {
             <View className='w-10 h-1 rounded-full bg-neutral-200' />
           </View>
           <View className='px-6 pt-4 pb-4 flex-row justify-between items-center'>
-            <Text className='text-[20px] font-bold text-black'>Profile</Text>
+            <Text className='text-[20px] font-bold text-black'>{t('home.profile')}</Text>
             <Pressable
               onPress={() => setShowProfile(false)}
               className='w-9 h-9 rounded-full bg-neutral-100 items-center justify-center'
@@ -1044,7 +1037,7 @@ export default function HomeScreen() {
                 <Feather name='settings' size={16} color='#000' />
               </View>
               <Text className='flex-1 text-[15px] font-medium text-black'>
-                Settings
+                {t('settings.title')}
               </Text>
               <Feather name='chevron-right' size={16} color='#A3A3A3' />
             </Pressable>
@@ -1059,7 +1052,7 @@ export default function HomeScreen() {
                 <Feather name='credit-card' size={16} color='#000' />
               </View>
               <Text className='flex-1 text-[15px] font-medium text-black'>
-                Accounts
+                {t('settings.accounts')}
               </Text>
               <Feather name='chevron-right' size={16} color='#A3A3A3' />
             </Pressable>

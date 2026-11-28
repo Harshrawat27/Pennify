@@ -1,3 +1,5 @@
+import { appLocale, currentLanguage, t } from '@/lib/i18n';
+
 export type CurrencyInfo = {
   code: string;
   symbol: string;
@@ -33,24 +35,85 @@ export const CURRENCIES: Record<string, CurrencyInfo> = {
   SAR: { code: 'SAR', symbol: 'SAR', locale: 'ar-SA', name: 'Saudi Riyal' },
 };
 
+/** Currency name in the app language, e.g. "US-Dollar" / "米ドル". */
+export function currencyName(code: string): string {
+  return t(`currencies.${code}`, { defaultValue: CURRENCIES[code]?.name ?? code });
+}
+
 export function getCurrencySymbol(code: string): string {
   return CURRENCIES[code]?.symbol ?? '\u20B9';
 }
 
+// Currencies that are normally shown without decimals
+const NO_DECIMALS = new Set(['JPY', 'KRW', 'IDR']);
+
+/** Put the currency symbol where the app language expects it: "$12" vs "12 €". */
+export function withSymbol(num: string, symbol: string): string {
+  const lang = currentLanguage();
+  return lang === 'de' || lang === 'fr' ? `${num}\u00A0${symbol}` : symbol + num;
+}
+
+/** Format a plain number in the app's language (1,234.5 / 1.234,5 / 1 234,5). */
+export function formatNumber(value: number, maxDecimals = 2, minDecimals = 0): string {
+  return value.toLocaleString(appLocale(), {
+    minimumFractionDigits: minDecimals,
+    maximumFractionDigits: Math.max(maxDecimals, minDecimals),
+  });
+}
+
+/** "$12", "$12.50" (never "$12.5"), "12,50 €", "¥1,235" */
 export function formatCurrency(amount: number, code: string): string {
   const abs = Math.abs(amount);
-  const info = CURRENCIES[code];
-  if (!info) return '\u20B9' + abs.toLocaleString('en-IN');
-  return info.symbol + abs.toLocaleString(info.locale);
+  const symbol = CURRENCIES[code]?.symbol ?? code;
+  if (NO_DECIMALS.has(code)) return withSymbol(formatNumber(abs, 0), symbol);
+  const whole = Math.abs(abs - Math.round(abs)) < 0.005;
+  return withSymbol(whole ? formatNumber(Math.round(abs), 0) : formatNumber(abs, 2, 2), symbol);
 }
 
 export function formatCurrencyCompact(amount: number, code: string): string {
   const abs = Math.abs(amount);
-  const info = CURRENCIES[code];
-  const symbol = info?.symbol ?? '\u20B9';
+  const symbol = CURRENCIES[code]?.symbol ?? code;
+  const lang = currentLanguage();
 
-  if (abs >= 1_000_000) return symbol + (abs / 1_000_000).toFixed(1) + 'M';
-  if (abs >= 1_000) return symbol + (abs / 1_000).toFixed(0) + 'k';
+  if (lang === 'ja') {
+    // Japanese groups by 10,000 (万) and 100,000,000 (億)
+    if (abs >= 100_000_000) return withSymbol(formatNumber(abs / 100_000_000, 1) + '億', symbol);
+    if (abs >= 10_000) return withSymbol(formatNumber(abs / 10_000, 1) + '万', symbol);
+    return formatCurrency(amount, code);
+  }
+
+  const units: Record<string, [string, string]> = {
+    en: ['k', 'M'],
+    de: ['\u00A0Tsd.', '\u00A0Mio.'],
+    fr: ['\u00A0k', '\u00A0M'],
+  };
+  const [k, m] = units[lang] ?? units.en;
+  if (abs >= 1_000_000) return withSymbol(formatNumber(abs / 1_000_000, 1) + m, symbol);
+  if (abs >= 1_000) return withSymbol(formatNumber(Math.round(abs / 1_000), 0) + k, symbol);
 
   return formatCurrency(amount, code);
+}
+
+/**
+ * Parse an amount typed by the user. Accepts "12.50", "12,50", "1.234,50",
+ * "1,234.50" and "1 234,50". Returns NaN if it isn't a number.
+ */
+export function parseAmount(input: string): number {
+  let s = (input ?? '').replace(/[\s\u00A0\u202F']/g, '');
+  const lastDot = s.lastIndexOf('.');
+  const lastComma = s.lastIndexOf(',');
+  if (lastDot !== -1 && lastComma !== -1) {
+    // Whichever comes last is the decimal separator
+    const dec = lastDot > lastComma ? '.' : ',';
+    const thou = dec === '.' ? ',' : '.';
+    s = s.split(thou).join('').replace(dec, '.');
+  } else if (lastComma !== -1) {
+    // German/French: a comma is the decimal separator ("12,50").
+    // English/Japanese: "1,234" is thousands, "12,5" is still read as a decimal.
+    const parts = s.split(',');
+    const lang = currentLanguage();
+    const commaIsDecimal = lang === 'de' || lang === 'fr' || (parts.length === 2 && parts[1].length !== 3);
+    s = commaIsDecimal && parts.length === 2 ? parts.join('.') : parts.join('');
+  }
+  return parseFloat(s);
 }

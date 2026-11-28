@@ -3,6 +3,8 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useOnboardingStore } from '@/lib/stores/useOnboardingStore';
 import { CURRENCIES } from '@/lib/utils/currency';
+import { t } from '@/lib/i18n';
+import { currencyName } from '@/lib/utils/currency';
 
 const currencyList = Object.values(CURRENCIES);
 
@@ -19,7 +21,7 @@ export function ChooseCurrency({ onNext, onBack }: ChooseCurrencyProps) {
   const filtered = search.trim()
     ? currencyList.filter(
         (c) =>
-          c.name.toLowerCase().includes(search.toLowerCase()) ||
+          (c.name.toLowerCase().includes(search.toLowerCase()) || currencyName(c.code).toLowerCase().includes(search.toLowerCase())) ||
           c.code.toLowerCase().includes(search.toLowerCase())
       )
     : currencyList;
@@ -41,10 +43,10 @@ export function ChooseCurrency({ onNext, onBack }: ChooseCurrencyProps) {
             <Feather name="arrow-left" size={20} color="#000" />
           </Pressable>
           <Text className="text-[28px] font-bold text-black">
-            Choose your currency
+            {t('onb.currencyTitle')}
           </Text>
           <Text className="text-neutral-400 text-[15px] mt-2">
-            This will be used across the app for all amounts.
+            {t('onb.currencyBody')}
           </Text>
         </View>
 
@@ -55,7 +57,7 @@ export function ChooseCurrency({ onNext, onBack }: ChooseCurrencyProps) {
             <TextInput
               value={search}
               onChangeText={setSearch}
-              placeholder="Search currency..."
+              placeholder={t('onb.currencySearch')}
               placeholderTextColor="#A3A3A3"
               className="flex-1 text-[15px] text-black"
             />
@@ -91,7 +93,7 @@ export function ChooseCurrency({ onNext, onBack }: ChooseCurrencyProps) {
                 </View>
                 <View className="flex-1 ml-3">
                   <Text className="text-[14px] font-medium text-black">
-                    {c.name}
+                    {currencyName(c.code)}
                   </Text>
                   <Text className="text-[12px] text-neutral-400 mt-0.5">
                     {c.code}
@@ -114,7 +116,7 @@ export function ChooseCurrency({ onNext, onBack }: ChooseCurrencyProps) {
           disabled={!currency}
           style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
         >
-          <Text className="text-white font-bold text-[16px]">Continue</Text>
+          <Text className="text-white font-bold text-[16px]">{t('common.continue')}</Text>
         </Pressable>
       </View>
     </View>

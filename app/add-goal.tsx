@@ -3,7 +3,7 @@ import { authClient } from '@/lib/auth-client';
 import { useAuthenticatedUserId } from '@/lib/hooks/useAuthenticatedUserId';
 import { useCachedCurrency } from '@/lib/hooks/useCachedCurrency';
 import type { FeatherIcon } from '@/lib/models/types';
-import { getCurrencySymbol } from '@/lib/utils/currency';
+import { getCurrencySymbol, parseAmount } from '@/lib/utils/currency';
 import { Feather } from '@expo/vector-icons';
 import { useMutation, useQuery } from 'convex/react';
 import { router } from 'expo-router';
@@ -18,6 +18,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { t } from '@/lib/i18n';
 
 const GOAL_ICONS: { icon: FeatherIcon; label: string }[] = [
   { icon: 'shield', label: 'Emergency' },
@@ -59,7 +60,7 @@ export default function AddGoalScreen() {
   const [isSaving, setIsSaving] = useState(false);
 
   const handleSave = async () => {
-    const numTarget = parseFloat(target);
+    const numTarget = parseAmount(target);
     if (!name.trim() || isNaN(numTarget) || numTarget <= 0) return;
 
     setIsSaving(true);
@@ -97,19 +98,19 @@ export default function AddGoalScreen() {
           >
             <Feather name='x' size={20} color='#000' />
           </Pressable>
-          <Text className='text-[18px] font-bold text-black'>Add Goal</Text>
+          <Text className='text-[18px] font-bold text-black'>{t('goal.addGoal')}</Text>
           <View className='w-10' />
         </View>
 
         {/* Goal Name */}
         <View className='mx-6 mt-6 bg-white rounded-2xl p-5'>
           <Text className='text-[12px] text-neutral-400 font-medium uppercase tracking-wider mb-3'>
-            Goal Name
+            {t('goal.goalName')}
           </Text>
           <TextInput
             value={name}
             onChangeText={setName}
-            placeholder='e.g. Vacation, New Laptop...'
+            placeholder={t('goal.namePlaceholder')}
             placeholderTextColor='#D4D4D4'
             className='text-[16px] text-black'
           />
@@ -118,7 +119,7 @@ export default function AddGoalScreen() {
         {/* Target Amount */}
         <View className='mx-6 mt-4 bg-white rounded-2xl p-5'>
           <Text className='text-[12px] text-neutral-400 font-medium uppercase tracking-wider mb-3'>
-            Target Amount
+            {t('goal.targetAmount')}
           </Text>
           <View className='flex-row items-center'>
             <Text className='text-[32px] font-bold text-black mr-1'>
@@ -138,7 +139,7 @@ export default function AddGoalScreen() {
         {/* Icon Picker */}
         <View className='mx-6 mt-4 bg-white rounded-2xl p-5'>
           <Text className='text-[12px] text-neutral-400 font-medium uppercase tracking-wider mb-3'>
-            Icon
+            {t('goal.icon')}
           </Text>
           <View className='flex-row flex-wrap gap-3'>
             {GOAL_ICONS.map((item) => (
@@ -162,7 +163,7 @@ export default function AddGoalScreen() {
         {/* Color Picker */}
         <View className='mx-6 mt-4 bg-white rounded-2xl p-5'>
           <Text className='text-[12px] text-neutral-400 font-medium uppercase tracking-wider mb-3'>
-            Color
+            {t('goal.color')}
           </Text>
           <View className='flex-row gap-3'>
             {GOAL_COLORS.map((color) => (
@@ -195,7 +196,7 @@ export default function AddGoalScreen() {
               <ActivityIndicator size='small' color='#fff' />
             ) : (
               <Text className='text-white font-bold text-[16px]'>
-                Save Goal
+                {t('goal.saveGoal')}
               </Text>
             )}
           </Pressable>

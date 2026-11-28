@@ -3,7 +3,9 @@ import { useCachedAccounts } from '@/lib/hooks/useCachedAccounts';
 import { useCachedCurrency } from '@/lib/hooks/useCachedCurrency';
 import { enqueue } from '@/lib/offlineQueue';
 import { usePendingStore } from '@/lib/stores/usePendingStore';
-import { getCurrencySymbol } from '@/lib/utils/currency';
+import { formatCurrency } from '@/lib/utils/currency';
+import { appLocale, currentLanguage, defaultName, t } from '@/lib/i18n';
+import { parseVoiceInput, type Parsed } from '@/lib/voiceParser';
 import { localDateString } from '@/lib/utils/date';
 import { Feather } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -19,156 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const STORED_USER_ID_KEY = 'spendler_user_id';
 
-// ── Parser ────────────────────────────────────────────────────────────────────
-
-interface Parsed {
-  amount: number;
-  title: string;
-  note: string;
-  isExpense: boolean;
-}
-
-const WORD_NUMBERS: Record<string, number> = {
-  zero: 0,
-  one: 1,
-  two: 2,
-  three: 3,
-  four: 4,
-  five: 5,
-  six: 6,
-  seven: 7,
-  eight: 8,
-  nine: 9,
-  ten: 10,
-  eleven: 11,
-  twelve: 12,
-  thirteen: 13,
-  fourteen: 14,
-  fifteen: 15,
-  sixteen: 16,
-  seventeen: 17,
-  eighteen: 18,
-  nineteen: 19,
-  twenty: 20,
-  thirty: 30,
-  forty: 40,
-  fifty: 50,
-  sixty: 60,
-  seventy: 70,
-  eighty: 80,
-  ninety: 90,
-  hundred: 100,
-  thousand: 1000,
-};
-
-function wordsToNumber(text: string): string {
-  // Replace patterns like "two hundred", "one fifty", "two hundred fifty", "a hundred"
-  let result = text.replace(/\ba\b/g, 'one');
-
-  // Handle "X hundred Y" → X*100 + Y
-  result = result.replace(
-    /\b([\w]+)\s+hundred(?:\s+and)?\s+([\w]+)\b/gi,
-    (_, a, b) => {
-      const aVal = WORD_NUMBERS[a.toLowerCase()];
-      const bVal = WORD_NUMBERS[b.toLowerCase()];
-      if (aVal !== undefined && bVal !== undefined)
-        return String(aVal * 100 + bVal);
-      return _;
-    }
-  );
-
-  // Handle "X hundred" → X*100
-  result = result.replace(/\b([\w]+)\s+hundred\b/gi, (_, a) => {
-    const aVal = WORD_NUMBERS[a.toLowerCase()];
-    if (aVal !== undefined) return String(aVal * 100);
-    return _;
-  });
-
-  // Handle "X thousand" → X*1000
-  result = result.replace(/\b([\w]+)\s+thousand\b/gi, (_, a) => {
-    const aVal = WORD_NUMBERS[a.toLowerCase()];
-    if (aVal !== undefined) return String(aVal * 1000);
-    return _;
-  });
-
-  // Handle "twenty five" style (tens + ones)
-  result = result.replace(
-    /\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\s+(one|two|three|four|five|six|seven|eight|nine|ten)\b/gi,
-    (_, tens, ones) => {
-      const t = WORD_NUMBERS[tens.toLowerCase()];
-      const o = WORD_NUMBERS[ones.toLowerCase()];
-      if (t !== undefined && o !== undefined) return String(t + o);
-      return _;
-    }
-  );
-
-  // Replace remaining single word numbers
-  result = result.replace(
-    /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\b/gi,
-    (w) => {
-      const val = WORD_NUMBERS[w.toLowerCase()];
-      return val !== undefined ? String(val) : w;
-    }
-  );
-
-  return result;
-}
-
-function parseVoiceInput(text: string): Parsed | null {
-  const lower = wordsToNumber(text.toLowerCase().trim());
-  if (!lower) return null;
-
-  let core = lower;
-  let note = '';
-  const noteMatch = lower.match(/\bnote\b(.*)/);
-  if (noteMatch) {
-    note = noteMatch[1].trim();
-    core = lower.slice(0, lower.search(/\bnote\b/)).trim();
-  }
-
-  const incomeKeywords = ['received', 'earned', 'income', 'salary', 'got paid'];
-  const isExpense = !incomeKeywords.some((k) => core.includes(k));
-
-  const fillers = [
-    'spent',
-    'spend',
-    'paid',
-    'pay',
-    'bought',
-    'buy',
-    'for',
-    'on',
-    'received',
-    'earned',
-    'got paid',
-    'income',
-    'salary',
-  ];
-  let cleaned = core;
-  fillers.forEach((f) => {
-    cleaned = cleaned.replace(new RegExp(`\\b${f}\\b`, 'gi'), ' ');
-  });
-  cleaned = cleaned.replace(/\s+/g, ' ').trim();
-
-  const amountMatch = cleaned.match(
-    /\$?([\d]+(?:[.,]\d{1,2})?)\s*(?:dollars?|bucks?)?/
-  );
-  if (!amountMatch) return null;
-
-  const amount = parseFloat(amountMatch[1].replace(',', '.'));
-  if (isNaN(amount) || amount <= 0) return null;
-
-  let title = cleaned
-    .replace(amountMatch[0], '')
-    .replace(/\b(dollars?|bucks?)\b/gi, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  if (!title) return null;
-  title = title.charAt(0).toUpperCase() + title.slice(1);
-
-  return { amount, title, note, isExpense };
-}
+// ── Parser: see lib/voiceParser.ts (en/de/fr/ja) ──────────────────────────────
 
 // ── Equalizer bars ────────────────────────────────────────────────────────────
 
@@ -256,6 +109,7 @@ function SuccessCard({
   accountName,
 }: {
   parsed: Parsed;
+  /** currency code */
   symbol: string;
   accountName: string;
 }) {
@@ -279,12 +133,7 @@ function SuccessCard({
   }, []);
 
   const amountColor = parsed.isExpense ? '#ef4444' : '#22c55e';
-  const amountStr =
-    (parsed.isExpense ? '-' : '+') +
-    symbol +
-    (parsed.amount % 1 === 0
-      ? parsed.amount.toFixed(0)
-      : parsed.amount.toFixed(2));
+  const amountStr = (parsed.isExpense ? '-' : '+') + formatCurrency(parsed.amount, symbol);
 
   return (
     <Animated.View
@@ -382,7 +231,7 @@ function SuccessCard({
             >
               <Feather name='tag' size={11} color='rgba(255,255,255,0.4)' />
               <Text style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>
-                Categorizing…
+                {t('add.categorizing')}
               </Text>
             </View>
 
@@ -397,7 +246,7 @@ function SuccessCard({
                   color='rgba(255,255,255,0.3)'
                 />
                 <Text style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>
-                  {accountName}
+                  {defaultName(accountName)}
                 </Text>
               </View>
             )}
@@ -454,8 +303,8 @@ export default function VoiceTransactionScreen() {
   useEffect(() => {
     if (hasAutoStarted.current) return;
     hasAutoStarted.current = true;
-    const t = setTimeout(() => startListening(), 400);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => startListening(), 400);
+    return () => clearTimeout(timer);
   }, []);
 
   // Cleanup on unmount
@@ -520,10 +369,10 @@ export default function VoiceTransactionScreen() {
     timeoutRef.current && clearTimeout(timeoutRef.current);
     const msg =
       e.error === 'no-speech'
-        ? "Couldn't hear you. Tap to try again."
+        ? t('voice.noSpeech')
         : e.error === 'not-allowed'
-          ? 'Microphone permission denied.'
-          : 'Something went wrong. Tap to try again.';
+          ? t('voice.micDenied')
+          : t('voice.errorTapRetry');
     setErrorMsg(msg);
     updateStatus('error');
   });
@@ -535,7 +384,7 @@ export default function VoiceTransactionScreen() {
       updateStatus('no_match');
       return;
     }
-    const result = parseVoiceInput(transcript);
+    const result = parseVoiceInput(transcript, currentLanguage());
     if (!result) {
       updateStatus('no_match');
       return;
@@ -549,7 +398,7 @@ export default function VoiceTransactionScreen() {
       const resolvedUserId =
         userId || (await AsyncStorage.getItem(STORED_USER_ID_KEY)) || '';
       if (!resolvedUserId) {
-        setErrorMsg('Not signed in.');
+        setErrorMsg(t('voice.notSignedIn'));
         updateStatus('error');
         return;
       }
@@ -567,7 +416,7 @@ export default function VoiceTransactionScreen() {
         date: localDateString(),
         categoryId: '',
         accountId,
-        categoryName: 'Categorizing…',
+        categoryName: t('add.categorizing'),
         categoryIcon: 'tag',
         accountName,
         accountIcon,
@@ -581,7 +430,7 @@ export default function VoiceTransactionScreen() {
       updateStatus('success');
       setTimeout(() => goBack(), 1500);
     } catch {
-      setErrorMsg('Failed to save. Tap to try again.');
+      setErrorMsg(t('voice.saveFailed'));
       updateStatus('error');
     }
   }
@@ -589,7 +438,7 @@ export default function VoiceTransactionScreen() {
   async function startListening() {
     const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
     if (!perm.granted) {
-      setErrorMsg('Microphone permission denied.');
+      setErrorMsg(t('voice.micDenied'));
       updateStatus('error');
       return;
     }
@@ -598,7 +447,8 @@ export default function VoiceTransactionScreen() {
     setErrorMsg('');
     updateStatus('listening');
     ExpoSpeechRecognitionModule.start({
-      lang: 'en-US',
+      // Recognize speech in the app's language (de-DE, ja-JP, fr-FR…)
+      lang: appLocale(),
       interimResults: true,
       continuous: false,
     });
@@ -613,7 +463,7 @@ export default function VoiceTransactionScreen() {
     updateStatus('processing');
   }
 
-  const symbol = getCurrencySymbol(currency);
+  const symbol = currency;
   const isListening = status === 'listening';
   const isProcessing = status === 'processing';
   const isSuccess = status === 'success';
@@ -631,12 +481,12 @@ export default function VoiceTransactionScreen() {
   const micColor = isListening ? '#000' : '#fff';
 
   const labelMap: Record<Status, string> = {
-    idle: 'Starting…',
-    listening: 'Listening — tap to stop',
-    processing: 'Processing…',
-    success: 'Saved!',
-    error: errorMsg || 'Something went wrong',
-    no_match: 'Try again — say "Coffee 40"',
+    idle: t('voice.starting'),
+    listening: t('voice.listening'),
+    processing: t('voice.processing'),
+    success: t('voice.saved'),
+    error: errorMsg || t('voice.error'),
+    no_match: t('voice.noMatch'),
   };
 
   return (
@@ -733,7 +583,7 @@ export default function VoiceTransactionScreen() {
                 textAlign: 'center',
               }}
             >
-              "{transcript}"
+              {t('common.quoted', { text: transcript })}
             </Text>
           </View>
         )}
@@ -758,7 +608,7 @@ export default function VoiceTransactionScreen() {
               lineHeight: 20,
             }}
           >
-            Say "Coffee 40" or "Groceries 85 note weekly shop"
+            {t('voice.hint')}
           </Text>
         )}
       </View>

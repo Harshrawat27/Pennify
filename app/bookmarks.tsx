@@ -13,6 +13,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { appLocale, defaultName, t } from '@/lib/i18n';
 
 export default function BookmarksScreen() {
   const { data: session } = authClient.useSession();
@@ -41,7 +42,7 @@ export default function BookmarksScreen() {
 
   function formatDate(dateStr: string) {
     const d = new Date(dateStr + 'T00:00:00');
-    return d.toLocaleDateString('en-US', {
+    return d.toLocaleDateString(appLocale(), {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
@@ -59,7 +60,7 @@ export default function BookmarksScreen() {
           <Feather name='arrow-left' size={20} color='#000' />
         </Pressable>
         <Text className='text-[20px] font-bold text-black flex-1'>
-          Bookmarks
+          {t('bookmarks.title')}
         </Text>
         <Feather name='bookmark' size={20} color='#000' />
       </View>
@@ -74,11 +75,10 @@ export default function BookmarksScreen() {
             <Feather name='bookmark' size={28} color='#D4D4D4' />
           </View>
           <Text className='text-[16px] font-semibold text-black text-center'>
-            No bookmarks yet
+            {t('bookmarks.empty')}
           </Text>
           <Text className='text-[13px] text-neutral-400 text-center mt-2'>
-            Tap the bookmark icon when adding or editing a transaction to save
-            it here.
+            {t('bookmarks.emptyHint')}
           </Text>
         </View>
       ) : (
@@ -120,7 +120,7 @@ export default function BookmarksScreen() {
                             className='text-[10px] font-medium'
                             style={{ color: tx!.categoryColor }}
                           >
-                            {tx!.categoryName}
+                            {defaultName(tx!.categoryName)}
                           </Text>
                         </View>
                         {tx!.accountName ? (
@@ -131,7 +131,7 @@ export default function BookmarksScreen() {
                               color='#A3A3A3'
                             />
                             <Text className='text-neutral-400 text-[11px]'>
-                              {tx!.accountName}
+                              {defaultName(tx!.accountName)}
                             </Text>
                           </View>
                         ) : null}
@@ -146,7 +146,7 @@ export default function BookmarksScreen() {
                   </View>
                   {tx!.note ? (
                     <Text className='text-neutral-400 text-[12px] mt-2 ml-[62px]'>
-                      {tx!.note}
+                      {defaultName(tx!.note)}
                     </Text>
                   ) : null}
                 </Pressable>

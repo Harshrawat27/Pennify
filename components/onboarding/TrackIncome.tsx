@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useOnboardingStore } from '@/lib/stores/useOnboardingStore';
+import { t } from '@/lib/i18n';
 
 interface TrackIncomeProps {
   onNext: () => void;
@@ -24,10 +25,10 @@ export function TrackIncome({ onNext, onBack }: TrackIncomeProps) {
             <Feather name="arrow-left" size={20} color="#000" />
           </Pressable>
           <Text className="text-[28px] font-bold text-black">
-            Track your income too?
+            {t('onb.incomeTitle')}
           </Text>
           <Text className="text-neutral-400 text-[15px] mt-2">
-            Do you want to track both income and expenses, or just expenses?
+            {t('onb.incomeBody')}
           </Text>
         </View>
 
@@ -46,10 +47,10 @@ export function TrackIncome({ onNext, onBack }: TrackIncomeProps) {
             </View>
             <View className="flex-1 ml-4">
               <Text className="text-[16px] font-semibold text-black">
-                Yes, track income & expenses
+                {t('onb.incomeYes')}
               </Text>
               <Text className="text-[13px] text-neutral-400 mt-1">
-                See the full picture of your money flow
+                {t('onb.incomeYesBody')}
               </Text>
             </View>
             {trackIncome && <Feather name="check-circle" size={22} color="#000" />}
@@ -68,10 +69,10 @@ export function TrackIncome({ onNext, onBack }: TrackIncomeProps) {
             </View>
             <View className="flex-1 ml-4">
               <Text className="text-[16px] font-semibold text-black">
-                No, just expenses
+                {t('onb.incomeNo')}
               </Text>
               <Text className="text-[13px] text-neutral-400 mt-1">
-                Focus only on tracking what you spend
+                {t('onb.incomeNoBody')}
               </Text>
             </View>
             {!trackIncome && <Feather name="check-circle" size={22} color="#000" />}
@@ -86,7 +87,7 @@ export function TrackIncome({ onNext, onBack }: TrackIncomeProps) {
           className="py-4 rounded-2xl items-center bg-black"
           style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
         >
-          <Text className="text-white font-bold text-[16px]">Continue</Text>
+          <Text className="text-white font-bold text-[16px]">{t('common.continue')}</Text>
         </Pressable>
       </View>
     </View>

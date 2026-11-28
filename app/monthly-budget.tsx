@@ -2,7 +2,7 @@ import { api } from '@/convex/_generated/api';
 import { authClient } from '@/lib/auth-client';
 import { useAuthenticatedUserId } from '@/lib/hooks/useAuthenticatedUserId';
 import { useCachedCurrency } from '@/lib/hooks/useCachedCurrency';
-import { formatCurrency, getCurrencySymbol } from '@/lib/utils/currency';
+import { formatCurrency, getCurrencySymbol, parseAmount } from '@/lib/utils/currency';
 import { currentMonth, formatMonthLabel, prevMonth } from '@/lib/utils/date';
 import { Feather } from '@expo/vector-icons';
 import { useMutation, useQuery } from 'convex/react';
@@ -16,6 +16,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { t } from '@/lib/i18n';
 export default function MonthlyBudgetScreen() {
   const { data: session } = authClient.useSession();
   const userId = session?.user?.id;
@@ -50,7 +51,7 @@ export default function MonthlyBudgetScreen() {
   }, [budget?.budget, prevBudget?.budget]);
 
   const currentBudget = budget?.budget ?? prevBudget?.budget ?? 0;
-  const numAmount = parseFloat(amount);
+  const numAmount = parseAmount(amount);
   const canSave =
     !isNaN(numAmount) &&
     numAmount > 0 &&
@@ -84,7 +85,7 @@ export default function MonthlyBudgetScreen() {
             <Feather name='arrow-left' size={20} color='#000' />
           </Pressable>
           <Text className='text-[20px] font-bold text-black'>
-            Monthly Budget
+            {t('settings.monthlyBudget')}
           </Text>
         </View>
 
@@ -97,14 +98,14 @@ export default function MonthlyBudgetScreen() {
             {currentBudget > 0 ? formatCurrency(currentBudget, currency) : '—'}
           </Text>
           <Text className='text-neutral-500 text-[12px] mt-1'>
-            Current budget
+            {t('budget.currentBudget')}
           </Text>
         </View>
 
         {/* Edit section */}
         <View className='mx-6'>
           <Text className='text-[13px] font-medium text-neutral-500 mb-2'>
-            Set new budget
+            {t('budget.setNewBudget')}
           </Text>
 
           <View className='bg-white rounded-2xl px-4 py-3 flex-row items-center gap-2 mb-3'>
@@ -113,9 +114,9 @@ export default function MonthlyBudgetScreen() {
             </Text>
             <TextInput
               value={amount}
-              onChangeText={(t) => {
+              onChangeText={(text) => {
                 setSaved(false);
-                setAmount(t);
+                setAmount(text);
               }}
               placeholder='0'
               placeholderTextColor='#D4D4D4'
@@ -143,7 +144,7 @@ export default function MonthlyBudgetScreen() {
             <Text
               className={`text-[15px] font-bold ${canSave ? 'text-white' : 'text-neutral-400'}`}
             >
-              {saved ? '✓ Saved' : isSaving ? 'Saving…' : 'Save Budget'}
+              {saved ? t('budget.saved') : isSaving ? t('common.saving') : t('budget.saveBudget')}
             </Text>
           </Pressable>
         </View>

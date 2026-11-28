@@ -1,0 +1,6 @@
+{
+  "NSSpeechRecognitionUsageDescription": "Pour ajouter des dépenses à la voix",
+  "NSMicrophoneUsageDescription": "Pour enregistrer votre voix lorsque vous dictez une dépense",
+  "NSCameraUsageDescription": "Pour scanner vos tickets de caisse et ajouter vos dépenses plus vite",
+  "NSPhotoLibraryUsageDescription": "Pour choisir la photo d’un ticket de caisse à scanner"
+}

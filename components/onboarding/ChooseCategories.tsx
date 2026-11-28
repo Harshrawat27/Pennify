@@ -4,6 +4,8 @@ import { Feather } from '@expo/vector-icons';
 import { useOnboardingStore } from '@/lib/stores/useOnboardingStore';
 import { DEFAULT_EXPENSE_CATEGORIES, PARENT_CATEGORIES, PARENT_CATEGORY_COLORS } from '@/lib/constants/categories';
 import type { FeatherIcon } from '@/lib/models/types';
+import { defaultName, t } from '@/lib/i18n';
+import { Trans } from 'react-i18next';
 
 interface ChooseCategoriesProps {
   onNext: () => void;
@@ -46,9 +48,9 @@ export function ChooseCategories({ onNext, onBack }: ChooseCategoriesProps) {
           <Pressable onPress={onBack} className="w-10 h-10 rounded-full bg-white items-center justify-center mb-4">
             <Feather name="arrow-left" size={20} color="#000" />
           </Pressable>
-          <Text className="text-[28px] font-bold text-black">We've got you covered</Text>
+          <Text className="text-[28px] font-bold text-black">{t('onb.catsTitle')}</Text>
           <Text className="text-neutral-400 text-[15px] mt-2">
-            40 categories are already set up for you. Add more if you need something specific.
+            {t('onb.catsBody')}
           </Text>
         </View>
 
@@ -61,7 +63,7 @@ export function ChooseCategories({ onNext, onBack }: ChooseCategoriesProps) {
               <View key={parent}>
                 <View className="flex-row items-center gap-2 mb-2">
                   <View className="w-2 h-2 rounded-full" style={{ backgroundColor: color }} />
-                  <Text className="text-[12px] font-semibold text-neutral-500 uppercase tracking-wider">{parent}</Text>
+                  <Text className="text-[12px] font-semibold text-neutral-500 uppercase tracking-wider">{defaultName(parent)}</Text>
                 </View>
                 <View className="flex-row flex-wrap gap-2">
                   {cats.map((cat) => (
@@ -70,7 +72,7 @@ export function ChooseCategories({ onNext, onBack }: ChooseCategoriesProps) {
                       className="flex-row items-center gap-1.5 px-3 py-2 rounded-xl bg-white"
                     >
                       <Feather name={cat.icon as FeatherIcon} size={12} color={color} />
-                      <Text className="text-[12px] font-medium text-black">{cat.name}</Text>
+                      <Text className="text-[12px] font-medium text-black">{defaultName(cat.name)}</Text>
                     </View>
                   ))}
                 </View>
@@ -82,7 +84,7 @@ export function ChooseCategories({ onNext, onBack }: ChooseCategoriesProps) {
         {/* Custom categories */}
         <View className="px-6 mt-6">
           <Text className="text-[12px] font-semibold text-neutral-500 uppercase tracking-wider mb-3">
-            Your custom categories
+            {t('onb.customCats')}
           </Text>
 
           {/* Added chips */}
@@ -111,7 +113,7 @@ export function ChooseCategories({ onNext, onBack }: ChooseCategoriesProps) {
             className="flex-row items-center gap-2 px-3 py-2 rounded-xl bg-white border border-dashed border-neutral-300 self-start"
           >
             <Feather name="plus" size={13} color="#A3A3A3" />
-            <Text className="text-[12px] font-medium text-neutral-400">Add category</Text>
+            <Text className="text-[12px] font-medium text-neutral-400">{t('onb.addCategoryLower')}</Text>
           </Pressable>
         </View>
 
@@ -125,7 +127,7 @@ export function ChooseCategories({ onNext, onBack }: ChooseCategoriesProps) {
           className="py-4 rounded-2xl items-center bg-black"
           style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
         >
-          <Text className="text-white font-bold text-[16px]">Continue</Text>
+          <Text className="text-white font-bold text-[16px]">{t('common.continue')}</Text>
         </Pressable>
       </View>
 
@@ -147,7 +149,7 @@ export function ChooseCategories({ onNext, onBack }: ChooseCategoriesProps) {
               <View className="w-10 h-1 rounded-full bg-neutral-300" />
             </View>
             <View className="flex-row items-center justify-between px-6 py-4">
-              <Text className="text-[20px] font-bold text-black">Add Category</Text>
+              <Text className="text-[20px] font-bold text-black">{t('categories.addCategory')}</Text>
               <Pressable onPress={resetForm} className="w-9 h-9 rounded-full bg-white items-center justify-center">
                 <Feather name="x" size={18} color="#000" />
               </Pressable>
@@ -159,12 +161,12 @@ export function ChooseCategories({ onNext, onBack }: ChooseCategoriesProps) {
               showsVerticalScrollIndicator={false}
             >
               {/* Name input */}
-              <Text className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-3">Name</Text>
+              <Text className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-3">{t('subs.name')}</Text>
               <View className="bg-white rounded-xl px-4 py-3 mb-5">
                 <TextInput
                   value={inputName}
                   onChangeText={setInputName}
-                  placeholder="Category name"
+                  placeholder={t('onb.catNamePlaceholder')}
                   placeholderTextColor="#A3A3A3"
                   className="text-[16px] text-black"
                   autoFocus
@@ -177,11 +179,11 @@ export function ChooseCategories({ onNext, onBack }: ChooseCategoriesProps) {
               <View className="gap-3 mb-4">
                 <View className="flex-row items-center gap-2">
                   <Text className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">
-                    Group
+                    {t('categories.group')}
                   </Text>
                   <View className="bg-neutral-100 rounded-full px-2 py-0.5">
                     <Text className="text-[9px] font-semibold text-neutral-400 uppercase tracking-wide">
-                      Optional
+                      {t('categories.optional')}
                     </Text>
                   </View>
                 </View>
@@ -190,8 +192,7 @@ export function ChooseCategories({ onNext, onBack }: ChooseCategoriesProps) {
                 <View className="flex-row items-start gap-2 bg-blue-50 rounded-xl px-3 py-2">
                   <Feather name="pie-chart" size={11} color="#3B82F6" style={{ marginTop: 1 }} />
                   <Text className="flex-1 text-[11px] text-blue-500 leading-4">
-                    Grouping rolls this into an existing pie slice.{' '}
-                    <Text className="font-semibold">Skip it</Text> and it becomes its own group.
+                    <Trans i18nKey='onb.groupInfo' components={{ b: <Text className="font-semibold" /> }} />
                   </Text>
                 </View>
 
@@ -210,7 +211,7 @@ export function ChooseCategories({ onNext, onBack }: ChooseCategoriesProps) {
                           style={{ backgroundColor: selected ? '#fff' : color }}
                         />
                         <Text className={`text-[11px] font-medium ${selected ? 'text-white' : 'text-neutral-600'}`}>
-                          {parent}
+                          {defaultName(parent)}
                         </Text>
                       </Pressable>
                     );
@@ -225,7 +226,7 @@ export function ChooseCategories({ onNext, onBack }: ChooseCategoriesProps) {
                 onPress={resetForm}
                 className="flex-1 py-3.5 rounded-2xl items-center bg-neutral-200"
               >
-                <Text className="text-neutral-600 font-semibold text-[15px]">Cancel</Text>
+                <Text className="text-neutral-600 font-semibold text-[15px]">{t('common.cancel')}</Text>
               </Pressable>
               <Pressable
                 onPress={addCustom}
@@ -233,7 +234,7 @@ export function ChooseCategories({ onNext, onBack }: ChooseCategoriesProps) {
                 className={`flex-1 py-3.5 rounded-2xl items-center ${inputName.trim() ? 'bg-black' : 'bg-neutral-200'}`}
               >
                 <Text className={`text-[15px] font-semibold ${inputName.trim() ? 'text-white' : 'text-neutral-400'}`}>
-                  Add
+                  {t('common.add')}
                 </Text>
               </Pressable>
             </View>

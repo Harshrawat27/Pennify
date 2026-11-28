@@ -12,6 +12,8 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { currentLanguage, t } from '@/lib/i18n';
+import { Trans } from 'react-i18next';
 
 export default function SignInScreen() {
   const insets = useSafeAreaInsets();
@@ -29,7 +31,7 @@ export default function SignInScreen() {
       });
     } catch (e: unknown) {
       console.error('[SignIn] Google error:', e);
-      setError('Google sign-in failed. Please try again.');
+      setError(t('signin.googleFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -53,7 +55,7 @@ export default function SignInScreen() {
     } catch (e: any) {
       if (e?.code === 'ERR_REQUEST_CANCELED') return; // user dismissed
       console.error('[SignIn] Apple error:', e);
-      setError('Apple sign-in failed. Please try again.');
+      setError(t('signin.appleFailed'));
     } finally {
       setIsAppleLoading(false);
     }
@@ -75,7 +77,7 @@ export default function SignInScreen() {
           Spendler
         </Text>
         <Text className='text-neutral-500 text-[16px] mt-2 text-center leading-6'>
-          Track your money.{'\n'}Build your future.
+          {t('signin.tagline')}
         </Text>
       </View>
 
@@ -103,7 +105,7 @@ export default function SignInScreen() {
             <Feather name='chrome' size={20} color='#000' />
           )}
           <Text className='text-black text-[16px] font-semibold'>
-            {isLoading ? 'Please wait...' : 'Continue with Google'}
+            {isLoading ? t('signin.pleaseWait') : t('signin.continueGoogle')}
           </Text>
         </Pressable>
 
@@ -122,20 +124,29 @@ export default function SignInScreen() {
         )}
 
         <Text className='text-neutral-600 text-[12px] text-center leading-5'>
-          By continuing, you agree to our{'\n'}
-          <Text
-            className='text-neutral-400 underline'
-            onPress={() => Linking.openURL('https://spendler.app/terms')}
-          >
-            Terms of Service
-          </Text>{' '}
-          and{' '}
-          <Text
-            className='text-neutral-400 underline'
-            onPress={() => Linking.openURL('https://spendler.app/privacy')}
-          >
-            Privacy Policy
-          </Text>
+          <Trans
+            i18nKey='signin.legal'
+            components={{
+              terms: (
+                <Text
+                  className='text-neutral-400 underline'
+                  onPress={() => Linking.openURL('https://spendler.app/terms')}
+                />
+              ),
+              privacy: (
+                <Text
+                  className='text-neutral-400 underline'
+                  onPress={() =>
+                    Linking.openURL(
+                      currentLanguage() === 'en'
+                        ? 'https://spendler.app/privacy'
+                        : `https://spendler.app/${currentLanguage()}/privacy`
+                    )
+                  }
+                />
+              ),
+            }}
+          />
         </Text>
       </View>
     </View>

@@ -6,6 +6,7 @@ import { useQuery, useMutation } from 'convex/react';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { defaultName, t } from '@/lib/i18n';
 const ACCOUNT_TYPES: { type: string; icon: string; label: string }[] = [
   { type: 'cash',   icon: 'dollar-sign',  label: 'Cash' },
   { type: 'bank',   icon: 'home',         label: 'Bank' },
@@ -49,7 +50,7 @@ export default function AccountsScreen() {
 
   const handleAdd = async () => {
     if (!userId || !newName.trim() || isSaving) return;
-    const typeInfo = ACCOUNT_TYPES.find((t) => t.type === newType)!;
+    const typeInfo = ACCOUNT_TYPES.find((at) => at.type === newType)!;
     setIsSaving(true);
     try {
       await createAccount({ userId, name: newName.trim(), type: newType, icon: typeInfo.icon });
@@ -71,7 +72,7 @@ export default function AccountsScreen() {
             >
               <Feather name='arrow-left' size={20} color='#000' />
             </Pressable>
-            <Text className='text-[20px] font-bold text-black'>Accounts</Text>
+            <Text className='text-[20px] font-bold text-black'>{t('settings.accounts')}</Text>
           </View>
           <Pressable
             onPress={() => setShowAdd(true)}
@@ -86,7 +87,7 @@ export default function AccountsScreen() {
           <View className='mx-6 mb-4 bg-neutral-100 rounded-2xl px-4 py-3 flex-row items-start gap-3'>
             <Feather name='info' size={14} color='#A3A3A3' style={{ marginTop: 1 }} />
             <Text className='flex-1 text-[12px] text-neutral-400 leading-5'>
-              Inactive accounts won't appear when adding transactions but all past transactions remain unchanged.
+              {t('accounts.inactiveInfo')}
             </Text>
           </View>
 
@@ -94,17 +95,17 @@ export default function AccountsScreen() {
           <View className='mx-6 bg-white rounded-2xl px-4'>
             {accounts === undefined ? (
               <View className='py-8 items-center'>
-                <Text className='text-neutral-400 text-[14px]'>Loading...</Text>
+                <Text className='text-neutral-400 text-[14px]'>{t('common.loading')}</Text>
               </View>
             ) : accounts.length === 0 ? (
               <View className='py-10 items-center'>
                 <Feather name='credit-card' size={28} color='#D4D4D4' />
-                <Text className='text-neutral-400 text-[14px] mt-3'>No accounts yet</Text>
+                <Text className='text-neutral-400 text-[14px] mt-3'>{t('accounts.noAccounts')}</Text>
               </View>
             ) : (
               accounts.map((account, i) => {
                 const isActive = account.isActive !== false;
-                const typeLabel = TYPE_LABEL[account.type] ?? account.type;
+                const typeLabel = defaultName(TYPE_LABEL[account.type] ?? account.type);
                 return (
                   <View
                     key={account._id}
@@ -125,14 +126,14 @@ export default function AccountsScreen() {
                         className='text-[14px] font-semibold'
                         style={{ color: isActive ? '#000' : '#A3A3A3' }}
                       >
-                        {account.name}
+                        {defaultName(account.name)}
                       </Text>
                       <Text className='text-[12px] text-neutral-400 mt-0.5'>{typeLabel}</Text>
                     </View>
                     <View className='flex-row items-center gap-3'>
                       {!isActive && (
                         <View className='bg-neutral-100 px-2.5 py-1 rounded-full'>
-                          <Text className='text-[11px] text-neutral-400 font-medium'>Inactive</Text>
+                          <Text className='text-[11px] text-neutral-400 font-medium'>{t('accounts.inactive')}</Text>
                         </View>
                       )}
                       <Switch
@@ -161,7 +162,7 @@ export default function AccountsScreen() {
       >
         <View className='flex-1 bg-neutral-50'>
           <View className='px-6 pt-5 pb-4 flex-row justify-between items-center border-b border-neutral-100'>
-            <Text className='text-[18px] font-bold text-black'>Add Account</Text>
+            <Text className='text-[18px] font-bold text-black'>{t('accounts.addAccount')}</Text>
             <Pressable onPress={resetModal}>
               <Feather name='x' size={20} color='#000' />
             </Pressable>
@@ -169,12 +170,12 @@ export default function AccountsScreen() {
 
           <View className='px-6 pt-6'>
             {/* Name */}
-            <Text className='text-[13px] font-medium text-neutral-500 mb-2'>Account Name</Text>
+            <Text className='text-[13px] font-medium text-neutral-500 mb-2'>{t('accounts.accountName')}</Text>
             <View className='bg-white rounded-2xl px-4 py-3.5 mb-5'>
               <TextInput
                 value={newName}
                 onChangeText={setNewName}
-                placeholder='e.g. HDFC Bank, Paytm...'
+                placeholder={t('accounts.namePlaceholder')}
                 placeholderTextColor='#D4D4D4'
                 className='text-[16px] text-black'
                 autoFocus
@@ -183,27 +184,27 @@ export default function AccountsScreen() {
             </View>
 
             {/* Type */}
-            <Text className='text-[13px] font-medium text-neutral-500 mb-2'>Type</Text>
+            <Text className='text-[13px] font-medium text-neutral-500 mb-2'>{t('accounts.type')}</Text>
             <View className='flex-row flex-wrap gap-2 mb-8'>
-              {ACCOUNT_TYPES.map((t) => (
+              {ACCOUNT_TYPES.map((at) => (
                 <Pressable
-                  key={t.type}
-                  onPress={() => setNewType(t.type)}
+                  key={at.type}
+                  onPress={() => setNewType(at.type)}
                   className={`flex-row items-center gap-2 px-4 py-2.5 rounded-xl ${
-                    newType === t.type ? 'bg-black' : 'bg-white'
+                    newType === at.type ? 'bg-black' : 'bg-white'
                   }`}
                 >
                   <Feather
-                    name={t.icon as any}
+                    name={at.icon as any}
                     size={14}
-                    color={newType === t.type ? '#fff' : '#000'}
+                    color={newType === at.type ? '#fff' : '#000'}
                   />
                   <Text
                     className={`text-[13px] font-medium ${
-                      newType === t.type ? 'text-white' : 'text-black'
+                      newType === at.type ? 'text-white' : 'text-black'
                     }`}
                   >
-                    {t.label}
+                    {defaultName(at.label)}
                   </Text>
                 </Pressable>
               ))}
@@ -217,7 +218,7 @@ export default function AccountsScreen() {
               }`}
             >
               <Text className='text-white text-[15px] font-bold'>
-                {isSaving ? 'Adding...' : 'Add Account'}
+                {isSaving ? t('common.adding') : t('accounts.addAccount')}
               </Text>
             </Pressable>
           </View>

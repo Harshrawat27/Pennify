@@ -1,6 +1,8 @@
 import { Pressable, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
+import { t } from '@/lib/i18n';
+import { formatMonthLabel, weekdayNames } from '@/lib/utils/date';
 
 interface BillingDayPickerProps {
   /** Currently selected full date string YYYY-MM-DD, or null */
@@ -9,11 +11,6 @@ interface BillingDayPickerProps {
   onClear: () => void;
 }
 
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-const DAY_LABELS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
 function daysInMonth(year: number, month: number): number {
   return new Date(year, month, 0).getDate();
@@ -26,6 +23,9 @@ function firstDayOffset(year: number, month: number): number {
 }
 
 export function BillingDayPicker({ selectedDate, onSelect, onClear }: BillingDayPickerProps) {
+  // Localized names; weekdays Monday-first
+  const wd = weekdayNames('short');
+  const DAY_LABELS = [1, 2, 3, 4, 5, 6, 0].map((i) => wd[i]);
   const now = new Date();
   const [viewYear, setViewYear] = useState(
     selectedDate ? Number(selectedDate.slice(0, 4)) : now.getFullYear()
@@ -79,7 +79,7 @@ export function BillingDayPicker({ selectedDate, onSelect, onClear }: BillingDay
           <Feather name='chevron-left' size={16} color='#000' />
         </Pressable>
         <Text className='text-[15px] font-bold text-black'>
-          {MONTH_NAMES[viewMonth - 1]} {viewYear}
+          {formatMonthLabel(`${viewYear}-${String(viewMonth).padStart(2, '0')}`)}
         </Text>
         <Pressable onPress={nextMonth} className='w-9 h-9 items-center justify-center rounded-full bg-neutral-100'>
           <Feather name='chevron-right' size={16} color='#000' />
@@ -123,7 +123,7 @@ export function BillingDayPicker({ selectedDate, onSelect, onClear }: BillingDay
       {/* Clear selection */}
       {selectedDate && (
         <Pressable onPress={onClear} className='mt-3 items-center py-2'>
-          <Text className='text-[13px] text-neutral-400'>Clear date</Text>
+          <Text className='text-[13px] text-neutral-400'>{t('common.clearDate')}</Text>
         </Pressable>
       )}
     </View>

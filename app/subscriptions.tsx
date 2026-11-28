@@ -4,8 +4,10 @@ import { authClient } from '@/lib/auth-client';
 import { useAuthenticatedUserId } from '@/lib/hooks/useAuthenticatedUserId';
 import { useCachedCurrency } from '@/lib/hooks/useCachedCurrency';
 import type { FeatherIcon } from '@/lib/models/types';
-import { formatCurrency } from '@/lib/utils/currency';
-import { formatDateShort } from '@/lib/utils/date';
+import { formatCurrency, parseAmount } from '@/lib/utils/currency';
+import { formatDateMedium, formatDateShort } from '@/lib/utils/date';
+import { defaultName, t } from '@/lib/i18n';
+import { Trans } from 'react-i18next';
 import {
   cancelRecurringReminder,
   scheduleRecurringReminder,
@@ -112,7 +114,7 @@ export default function SubscriptionsScreen() {
 
   async function handleAdd() {
     if (!userId || !newName.trim()) return;
-    const amount = parseFloat(newAmount);
+    const amount = parseAmount(newAmount);
     if (!amount || amount <= 0) return;
 
     const billingDay = selectedDate
@@ -158,14 +160,14 @@ export default function SubscriptionsScreen() {
 
   function handleDelete(payment: any) {
     Alert.alert(
-      'Delete Subscription',
+      t('subs.deleteTitle'),
       payment.linkedGoalId
-        ? `"${payment.name}" will be deleted. The linked savings goal will remain but won't auto-pay anymore.`
-        : `"${payment.name}" will be permanently deleted and no future transactions will be created.`,
+        ? t('subs.deleteLinkedBody', { name: payment.name })
+        : t('subs.deleteBody', { name: payment.name }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('common.delete'),
           style: 'destructive',
           onPress: () => {
             void cancelRecurringReminder(String(payment._id));
@@ -203,24 +205,26 @@ export default function SubscriptionsScreen() {
               {isPaused && (
                 <View className='bg-neutral-100 px-2 py-0.5 rounded-full'>
                   <Text className='text-[10px] font-medium text-neutral-400'>
-                    Paused
+                    {t('subs.paused')}
                   </Text>
                 </View>
               )}
               {isSinkingFundLinked && (
                 <View className='bg-emerald-50 px-2 py-0.5 rounded-full'>
                   <Text className='text-[10px] font-medium text-emerald-600'>
-                    Sinking Fund
+                    {t('subs.sinkingFund')}
                   </Text>
                 </View>
               )}
             </View>
             <Text className='text-[12px] text-neutral-400 mt-0.5'>
-              {payment.frequency === 'monthly' ? 'Monthly' : 'Yearly'} ·{' '}
+              {payment.frequency === 'monthly' ? t('paywall.monthly') : t('paywall.yearly')} ·{' '}
               {isPaused
-                ? 'Paused'
-                : `Next: ${formatDateShort(payment.nextDue)}`}
-              {payment.billingDay ? ` · renews ${payment.billingDay}th` : ''}
+                ? t('subs.paused')
+                : t('subs.next', { date: formatDateShort(payment.nextDue) })}
+              {payment.billingDay
+                ? ` · ${t('subs.renewsDay', { count: payment.billingDay, ordinal: true })}`
+                : ''}
             </Text>
             {/* Category chip — tappable to edit */}
             <View className='flex-row mt-1.5'>
@@ -241,7 +245,7 @@ export default function SubscriptionsScreen() {
                       className='text-[11px] font-medium'
                       style={{ color: category.color }}
                     >
-                      {category.name}
+                      {defaultName(category.name)}
                     </Text>
                     <Feather
                       name='chevron-down'
@@ -252,7 +256,7 @@ export default function SubscriptionsScreen() {
                 ) : (
                   <View className='flex-row items-center gap-1 px-2 py-0.5 rounded-full bg-neutral-100'>
                     <Text className='text-[11px] text-neutral-400'>
-                      Categorizing…
+                      {t('add.categorizing')}
                     </Text>
                     <Feather name='chevron-down' size={9} color='#A3A3A3' />
                   </View>
@@ -286,7 +290,7 @@ export default function SubscriptionsScreen() {
                 color='#525252'
               />
               <Text className='text-[13px] font-medium text-neutral-600'>
-                {isPaused ? 'Resume' : 'Pause'}
+                {isPaused ? t('subs.resume') : t('subs.pause')}
               </Text>
             </Pressable>
           )}
@@ -317,7 +321,7 @@ export default function SubscriptionsScreen() {
             <Feather name='arrow-left' size={20} color='#000' />
           </Pressable>
           <Text className='flex-1 text-[22px] font-bold text-black tracking-tight'>
-            Subscriptions
+            {t('settings.subscriptions')}
           </Text>
           <Pressable
             onPress={() => setShowAdd(true)}
@@ -330,7 +334,7 @@ export default function SubscriptionsScreen() {
         {/* Monthly cost summary */}
         {(payments ?? []).length > 0 && (
           <View className='mx-6 mt-4 bg-black rounded-2xl p-5'>
-            <Text className='text-neutral-400 text-[13px]'>Monthly cost</Text>
+            <Text className='text-neutral-400 text-[13px]'>{t('subs.monthlyCost')}</Text>
             <Text className='text-white text-[28px] font-bold tracking-tight mt-1'>
               {formatCurrency(
                 active.reduce((sum, p) => {
@@ -352,10 +356,10 @@ export default function SubscriptionsScreen() {
             <View className='bg-white rounded-2xl p-10 items-center'>
               <Feather name='repeat' size={32} color='#D4D4D4' />
               <Text className='text-neutral-400 text-[14px] mt-3 font-medium'>
-                No subscriptions yet
+                {t('subs.empty')}
               </Text>
               <Text className='text-neutral-300 text-[12px] mt-1'>
-                Tap + to add one
+                {t('home.tapToAdd')}
               </Text>
             </View>
           ) : (
@@ -363,7 +367,7 @@ export default function SubscriptionsScreen() {
               {active.length > 0 && (
                 <>
                   <Text className='text-[13px] font-semibold text-neutral-400 uppercase tracking-wider mb-3'>
-                    Active
+                    {t('subs.active')}
                   </Text>
                   {active.map(renderCard)}
                 </>
@@ -371,7 +375,7 @@ export default function SubscriptionsScreen() {
               {paused.length > 0 && (
                 <>
                   <Text className='text-[13px] font-semibold text-neutral-400 uppercase tracking-wider mb-3 mt-4'>
-                    Paused
+                    {t('subs.paused')}
                   </Text>
                   {paused.map(renderCard)}
                 </>
@@ -398,7 +402,7 @@ export default function SubscriptionsScreen() {
         >
           <View className='px-6 pt-5 pb-4 flex-row justify-between items-center border-b border-neutral-100'>
             <Text className='text-[18px] font-bold text-black'>
-              Add Subscription
+              {t('subs.addTitle')}
             </Text>
             <Pressable onPress={resetModal}>
               <Feather name='x' size={20} color='#000' />
@@ -408,13 +412,13 @@ export default function SubscriptionsScreen() {
           <View className='px-6 pt-6'>
             {/* Name */}
             <Text className='text-[13px] font-medium text-neutral-500 mb-2'>
-              Name
+              {t('subs.name')}
             </Text>
             <View className='bg-white rounded-2xl px-4 py-3.5 mb-5'>
               <TextInput
                 value={newName}
                 onChangeText={setNewName}
-                placeholder='e.g. Netflix, Health Insurance...'
+                placeholder={t('subs.namePlaceholder')}
                 placeholderTextColor='#D4D4D4'
                 className='text-[16px] text-black'
                 autoFocus
@@ -423,7 +427,7 @@ export default function SubscriptionsScreen() {
 
             {/* Amount */}
             <Text className='text-[13px] font-medium text-neutral-500 mb-2'>
-              Amount
+              {t('people.amount')}
             </Text>
             <View className='bg-white rounded-2xl px-4 py-3 flex-row items-center gap-2 mb-5'>
               <Text className='text-[18px] text-neutral-300 font-medium'>
@@ -441,7 +445,7 @@ export default function SubscriptionsScreen() {
 
             {/* Frequency */}
             <Text className='text-[13px] font-medium text-neutral-500 mb-2'>
-              Frequency
+              {t('subs.frequency')}
             </Text>
             <View className='flex-row gap-3 mb-5'>
               <Pressable
@@ -454,7 +458,7 @@ export default function SubscriptionsScreen() {
                 <Text
                   className={`text-[14px] font-semibold ${newFreq === 'monthly' ? 'text-white' : 'text-black'}`}
                 >
-                  Monthly
+                  {t('paywall.monthly')}
                 </Text>
               </Pressable>
               <Pressable
@@ -464,18 +468,17 @@ export default function SubscriptionsScreen() {
                 <Text
                   className={`text-[14px] font-semibold ${newFreq === 'yearly' ? 'text-white' : 'text-black'}`}
                 >
-                  Yearly
+                  {t('paywall.yearly')}
                 </Text>
               </Pressable>
             </View>
 
             {/* Billing date */}
             <Text className='text-[13px] font-medium text-neutral-500 mb-1'>
-              Billing date
+              {t('subs.billingDate')}
             </Text>
             <Text className='text-[11px] text-neutral-400 mb-3'>
-              Pick when you purchased it or just the day it renews — we only use
-              the day number for reminders
+              {t('subs.billingDateHint')}
             </Text>
             <Pressable
               onPress={() => setShowCalendar(!showCalendar)}
@@ -489,8 +492,8 @@ export default function SubscriptionsScreen() {
                 }
               >
                 {selectedDate
-                  ? `${selectedDate.slice(8, 10)}/${selectedDate.slice(5, 7)}/${selectedDate.slice(0, 4)}`
-                  : 'Select date (optional)'}
+                  ? formatDateMedium(selectedDate)
+                  : t('subs.selectDate')}
               </Text>
               <Feather
                 name={showCalendar ? 'chevron-up' : 'calendar'}
@@ -518,11 +521,10 @@ export default function SubscriptionsScreen() {
                 <View className='flex-row items-center justify-between'>
                   <View className='flex-1 mr-3'>
                     <Text className='text-[14px] font-semibold text-black'>
-                      Save up with a goal
+                      {t('subs.saveWithGoal')}
                     </Text>
                     <Text className='text-[12px] text-neutral-400 mt-0.5'>
-                      Set aside money each month so you're ready when the bill
-                      hits
+                      {t('subs.saveWithGoalHint')}
                     </Text>
                   </View>
                   <Switch
@@ -537,7 +539,7 @@ export default function SubscriptionsScreen() {
                 {isSinkingFund && (
                   <View className='mt-4 pt-4 border-t border-neutral-100'>
                     <Text className='text-[12px] text-neutral-400 font-medium uppercase tracking-wider mb-3'>
-                      Goal Icon
+                      {t('subs.goalIcon')}
                     </Text>
                     <View className='flex-row flex-wrap gap-2 mb-4'>
                       {GOAL_ICONS.map((item) => (
@@ -560,7 +562,7 @@ export default function SubscriptionsScreen() {
                     </View>
 
                     <Text className='text-[12px] text-neutral-400 font-medium uppercase tracking-wider mb-3'>
-                      Goal Color
+                      {t('subs.goalColor')}
                     </Text>
                     <View className='flex-row gap-3'>
                       {GOAL_COLORS.map((color) => (
@@ -586,15 +588,15 @@ export default function SubscriptionsScreen() {
             )}
 
             {/* Monthly equivalent hint for yearly */}
-            {newFreq === 'yearly' && newAmount && parseFloat(newAmount) > 0 && (
+            {newFreq === 'yearly' && newAmount && parseAmount(newAmount) > 0 && (
               <View className='bg-neutral-100 rounded-xl px-4 py-3 mb-5 flex-row items-center gap-2'>
                 <Feather name='info' size={13} color='#A3A3A3' />
                 <Text className='text-[12px] text-neutral-500'>
-                  Monthly equivalent:{' '}
-                  <Text className='font-semibold'>
-                    {currency} {(parseFloat(newAmount) / 12).toFixed(0)}/mo
-                  </Text>
-                  {isSinkingFund ? ' — set aside this much each month' : ''}
+                  <Trans
+                    i18nKey={isSinkingFund ? 'subs.monthlyEquivalentGoal' : 'subs.monthlyEquivalent'}
+                    values={{ amount: formatCurrency(Math.round(parseAmount(newAmount) / 12), currency) }}
+                    components={{ b: <Text className='font-semibold' /> }}
+                  />
                 </Text>
               </View>
             )}
@@ -602,18 +604,18 @@ export default function SubscriptionsScreen() {
             <Pressable
               onPress={handleAdd}
               disabled={
-                !newName.trim() || !newAmount || parseFloat(newAmount) <= 0
+                !newName.trim() || !newAmount || parseAmount(newAmount) <= 0
               }
               className={`rounded-2xl py-4 items-center ${
-                newName.trim() && newAmount && parseFloat(newAmount) > 0
+                newName.trim() && newAmount && parseAmount(newAmount) > 0
                   ? 'bg-black'
                   : 'bg-neutral-300'
               }`}
             >
               <Text className='text-white text-[15px] font-bold'>
                 {newFreq === 'yearly' && isSinkingFund
-                  ? 'Add & Create Goal'
-                  : 'Add'}
+                  ? t('subs.addAndCreateGoal')
+                  : t('common.add')}
               </Text>
             </Pressable>
           </View>
@@ -631,7 +633,7 @@ export default function SubscriptionsScreen() {
           <View className='px-6 pt-5 pb-4 flex-row justify-between items-center border-b border-neutral-100'>
             <View>
               <Text className='text-[18px] font-bold text-black'>
-                Change Category
+                {t('subs.changeCategory')}
               </Text>
               <Text className='text-[12px] text-neutral-400 mt-0.5'>
                 {editingCategoryFor?.name}
@@ -661,7 +663,7 @@ export default function SubscriptionsScreen() {
                   <Feather name='slash' size={14} color='#A3A3A3' />
                 </View>
                 <Text className='flex-1 text-[14px] text-neutral-400 ml-3'>
-                  No category
+                  {t('subs.noCategory')}
                 </Text>
                 {!editingCategoryFor?.categoryId && (
                   <Feather name='check' size={16} color='#000' />
@@ -684,7 +686,7 @@ export default function SubscriptionsScreen() {
               ).map(([parent, cats]) => (
                 <View key={parent} className='mt-5'>
                   <Text className='text-[11px] font-semibold text-neutral-400 uppercase tracking-wider mb-2 ml-1'>
-                    {parent}
+                    {defaultName(parent)}
                   </Text>
                   <View className='bg-white rounded-2xl px-4'>
                     {(cats as any[]).map((cat, i) => (
@@ -712,7 +714,7 @@ export default function SubscriptionsScreen() {
                           />
                         </View>
                         <Text className='flex-1 text-[14px] font-medium text-black ml-3'>
-                          {cat.name}
+                          {defaultName(cat.name)}
                         </Text>
                         {editingCategoryFor?.categoryId === cat._id && (
                           <Feather name='check' size={16} color='#000' />

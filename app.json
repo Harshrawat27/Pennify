@@ -2,7 +2,7 @@
   "expo": {
     "name": "Spendler",
     "slug": "Spendler",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "spendler",
@@ -15,13 +15,21 @@
       "usesAppleSignIn": true,
       "buildNumber": "15",
       "entitlements": {
-        "com.apple.security.application-groups": ["group.app.spendler"]
+        "com.apple.security.application-groups": [
+          "group.app.spendler"
+        ]
       },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "UIBackgroundModes": ["fetch", "remote-notification"],
+        "UIBackgroundModes": [
+          "fetch",
+          "remote-notification"
+        ],
         "NSSpeechRecognitionUsageDescription": "Used to add transactions by voice",
-        "NSMicrophoneUsageDescription": "Used to record your voice for adding transactions"
+        "NSMicrophoneUsageDescription": "Used to record your voice for adding transactions",
+        "NSCameraUsageDescription": "Used to scan receipts so you can add transactions faster",
+        "NSPhotoLibraryUsageDescription": "Used to pick a receipt photo to scan",
+        "CFBundleAllowMixedLocalizations": true
       }
     },
     "android": {
@@ -64,7 +72,26 @@
           "defaultChannel": "reminders"
         }
       ],
-      "expo-speech-recognition"
+      "expo-speech-recognition",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": [
+              "en",
+              "de",
+              "ja",
+              "fr"
+            ],
+            "android": [
+              "en",
+              "de",
+              "ja",
+              "fr"
+            ]
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
@@ -76,6 +103,12 @@
         "projectId": "8c531333-5253-4dbf-98ae-85d36ea05431"
       }
     },
-    "owner": "harshrawat"
+    "owner": "harshrawat",
+    "locales": {
+      "en": "./locales/ios/en.json",
+      "de": "./locales/ios/de.json",
+      "ja": "./locales/ios/ja.json",
+      "fr": "./locales/ios/fr.json"
+    }
   }
 }

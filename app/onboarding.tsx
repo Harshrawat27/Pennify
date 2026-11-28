@@ -17,6 +17,7 @@ import { api } from '@/convex/_generated/api';
 import { authClient } from '@/lib/auth-client';
 import { useOnboardingStore } from '@/lib/stores/useOnboardingStore';
 import { currentMonth } from '@/lib/utils/date';
+import { parseAmount } from '@/lib/utils/currency';
 import {
   cancelAllNotifications,
   scheduleDailyReminder,
@@ -28,6 +29,7 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { t } from '@/lib/i18n';
 
 const ONBOARDING_PENDING_KEY = 'spendler_onboarding_pending';
 
@@ -71,7 +73,7 @@ export default function OnboardingScreen() {
     await AsyncStorage.removeItem(ONBOARDING_PENDING_KEY);
 
     const state = useOnboardingStore.getState();
-    const overallNum = parseFloat(state.overallBalance);
+    const overallNum = parseAmount(state.overallBalance);
 
     setIsCommitting(true);
     try {
@@ -98,14 +100,14 @@ export default function OnboardingScreen() {
           .map((g) => ({
             name: g.name,
             icon: g.icon as string,
-            target: parseFloat(g.target),
+            target: parseAmount(g.target),
             color: g.color,
           }))
           .filter((g) => !isNaN(g.target) && g.target > 0),
         recurringPayments: state.recurringPayments
           .map((p) => ({
             name: p.name,
-            amount: parseFloat(p.amount),
+            amount: parseAmount(p.amount),
             frequency: p.frequency,
             billingDay: p.billingDay,
             purchasedAt: p.purchasedAt,
@@ -164,7 +166,7 @@ export default function OnboardingScreen() {
       <View className='flex-1 bg-black items-center justify-center'>
         <ActivityIndicator size='large' color='#ffffff' />
         <Text className='text-neutral-500 text-[14px] mt-4'>
-          Setting up your account…
+          {t('onb.settingUp')}
         </Text>
       </View>
     );
