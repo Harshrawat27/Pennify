@@ -117,7 +117,9 @@
     "dueTomorrow": "À payer demain",
     "dueInDays_one": "À payer dans {{count}} jour",
     "dueInDays_other": "À payer dans {{count}} jours",
-    "profile": "Profil"
+    "profile": "Profil",
+    "resultCount_one": "{{count}} résultat",
+    "resultCount_other": "{{count}} résultats"
   },
   "report": {
     "noData1": "Dommage que vous n’utilisiez pas encore Spendler à cette époque ! Imaginez les beaux graphiques que nous aurions pu créer ensemble. 🥺",
@@ -312,7 +314,8 @@
     "monthlyEquivalentGoal": "Équivalent mensuel : <b>{{amount}}/mois</b> – mettez cette somme de côté chaque mois",
     "addAndCreateGoal": "Ajouter et créer l’objectif",
     "changeCategory": "Changer de catégorie",
-    "noCategory": "Aucune catégorie"
+    "noCategory": "Aucune catégorie",
+    "activePausedCount": "Actifs : {{active}} · En pause : {{paused}}"
   },
   "people": {
     "nameRequired": "Nom requis",

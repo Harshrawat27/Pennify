@@ -114,7 +114,8 @@
     "dueToday": "今日が支払日",
     "dueTomorrow": "明日が支払日",
     "dueInDays_other": "{{count}}日後に支払い",
-    "profile": "プロフィール"
+    "profile": "プロフィール",
+    "resultCount_other": "{{count}}件の結果"
   },
   "report": {
     "noData1": "この頃からSpendlerを使ってもらえていたら…！一緒にきれいなグラフが作れたはずです。🥺",
@@ -307,7 +308,8 @@
     "monthlyEquivalentGoal": "月あたり：<b>{{amount}}</b>（毎月この金額を積み立てましょう）",
     "addAndCreateGoal": "追加して目標を作成",
     "changeCategory": "カテゴリを変更",
-    "noCategory": "カテゴリなし"
+    "noCategory": "カテゴリなし",
+    "activePausedCount": "有効 {{active}}件・停止中 {{paused}}件"
   },
   "people": {
     "nameRequired": "名前を入力してください",

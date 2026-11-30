@@ -117,7 +117,9 @@
     "dueTomorrow": "Due tomorrow",
     "dueInDays_one": "Due in {{count}} day",
     "dueInDays_other": "Due in {{count}} days",
-    "profile": "Profile"
+    "profile": "Profile",
+    "resultCount_one": "{{count}} result",
+    "resultCount_other": "{{count}} results"
   },
   "report": {
     "noData1": "We wish you were using Spendler back then too! Just imagine the beautiful charts we could've built together. 🥺",
@@ -314,7 +316,8 @@
     "monthlyEquivalentGoal": "Monthly equivalent: <b>{{amount}}/mo</b> — set aside this much each month",
     "addAndCreateGoal": "Add & Create Goal",
     "changeCategory": "Change Category",
-    "noCategory": "No category"
+    "noCategory": "No category",
+    "activePausedCount": "{{active}} active · {{paused}} paused"
   },
   "people": {
     "nameRequired": "Name required",

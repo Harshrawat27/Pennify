@@ -5,6 +5,7 @@ import { useCachedCurrency } from '@/lib/hooks/useCachedCurrency';
 import { formatCurrency } from '@/lib/utils/currency';
 import {
   currentMonth,
+  formatDateShort,
   formatMonthLabel,
   getLastNMonths,
   isCurrentMonth,
@@ -234,8 +235,8 @@ export default function MonthDetailScreen() {
             <View className='flex-row justify-between items-center mb-3'>
               <Text className='text-[14px] font-bold text-black'>
                 {search
-                  ? `${filteredTx.length} result${filteredTx.length !== 1 ? 's' : ''}`
-                  : `${transactions.length} transactions`}
+                  ? t('home.resultCount', { count: filteredTx.length })
+                  : t('home.transactionCount', { count: transactions.length })}
               </Text>
             </View>
 
@@ -304,8 +305,7 @@ export default function MonthDetailScreen() {
                         <View className='flex-row items-center gap-1'>
                           <Feather name='calendar' size={10} color='#A3A3A3' />
                           <Text className='text-neutral-400 text-[11px]'>
-                            {tx.date.split('-')[2]}{' '}
-                            {formatMonthLabel(month).split(' ')[0].slice(0, 3)}
+                            {formatDateShort(tx.date)}
                           </Text>
                         </View>
                       </View>

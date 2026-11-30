@@ -345,7 +345,7 @@ export default function SubscriptionsScreen() {
               )}
             </Text>
             <Text className='text-neutral-500 text-[12px] mt-1'>
-              {active.length} active · {paused.length} paused
+              {t('subs.activePausedCount', { active: active.length, paused: paused.length })}
             </Text>
           </View>
         )}

@@ -117,7 +117,9 @@
     "dueTomorrow": "Morgen fällig",
     "dueInDays_one": "In {{count}} Tag fällig",
     "dueInDays_other": "In {{count}} Tagen fällig",
-    "profile": "Profil"
+    "profile": "Profil",
+    "resultCount_one": "{{count}} Ergebnis",
+    "resultCount_other": "{{count}} Ergebnisse"
   },
   "report": {
     "noData1": "Schade, dass du Spendler damals noch nicht genutzt hast! Stell dir die schönen Diagramme vor, die wir zusammen hätten bauen können. 🥺",
@@ -311,7 +313,8 @@
     "monthlyEquivalentGoal": "Monatlich umgerechnet: <b>{{amount}}/Monat</b> – so viel solltest du jeden Monat zurücklegen",
     "addAndCreateGoal": "Hinzufügen & Sparziel anlegen",
     "changeCategory": "Kategorie ändern",
-    "noCategory": "Keine Kategorie"
+    "noCategory": "Keine Kategorie",
+    "activePausedCount": "{{active}} aktiv · {{paused}} pausiert"
   },
   "people": {
     "nameRequired": "Name fehlt",
