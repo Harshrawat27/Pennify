@@ -41,12 +41,13 @@ export async function getCustomerInfo(): Promise<CustomerInfo | null> {
   }
 }
 
-export type SubStatus = 'none' | 'monthly' | 'yearly' | 'expired';
+export type SubStatus = 'none' | 'monthly' | 'yearly' | 'lifetime' | 'expired';
 
 export function getStatusFromCustomerInfo(info: CustomerInfo): SubStatus {
   const active = info.entitlements.active['Spendler Pro'];
   if (active) {
     const id = active.productIdentifier ?? '';
+    if (id.includes('lifetime')) return 'lifetime'; // spendler_lifetime — one-time purchase
     if (id.includes('yearly')) return 'yearly';
     if (id.includes('monthly')) return 'monthly';
     return 'yearly'; // fallback for any active pro entitlement

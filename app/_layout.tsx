@@ -111,7 +111,7 @@ function RootLayoutNav() {
     const status = prefs?.subscriptionStatus;
     if (status === prevSubStatus.current) return;
     prevSubStatus.current = status;
-    if (status === 'monthly' || status === 'yearly') {
+    if (status === 'monthly' || status === 'yearly' || status === 'lifetime') {
       router.replace('/(tabs)');
     }
     // Expiry is handled silently — user stays in tabs but + button shows paywall

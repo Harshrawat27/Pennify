@@ -136,6 +136,38 @@ export async function cancelRecurringReminder(paymentId: string): Promise<void> 
 /**
  * Cancel all scheduled notifications (when user turns off master toggle).
  */
+/**
+ * Free-trial reminder: the paywall promises "In 2 days — Reminder", so after a
+ * trial purchase we schedule one local notification 2 days later (1 day before
+ * Apple charges). Asks for notification permission if not granted yet.
+ */
+const TRIAL_REMINDER_ID = 'trial_ending_reminder';
+
+export async function scheduleTrialEndingReminder(fireAt?: number): Promise<void> {
+  try {
+    const granted = await requestNotificationPermission();
+    if (!granted) return;
+    const when = fireAt ?? Date.now() + 2 * 24 * 60 * 60 * 1000;
+    if (when <= Date.now()) return;
+    await Notifications.cancelScheduledNotificationAsync(TRIAL_REMINDER_ID).catch(() => {});
+    await Notifications.scheduleNotificationAsync({
+      identifier: TRIAL_REMINDER_ID,
+      content: {
+        title: t('notif.trialEndingTitle'),
+        body: t('notif.trialEndingBody'),
+        data: { type: 'trial_reminder', fireAt: when },
+        ...(Platform.OS === 'android' && { channelId: 'reminders' }),
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: new Date(when),
+      },
+    });
+  } catch {
+    // A missing reminder must never break the purchase flow
+  }
+}
+
 export async function cancelAllNotifications(): Promise<void> {
   await Notifications.cancelAllScheduledNotificationsAsync();
 }
@@ -152,6 +184,9 @@ export async function relocalizeScheduledNotifications(): Promise<void> {
     if (types.has('weekly_report')) await scheduleWeeklyReport(true);
     for (const n of scheduled) {
       const d = n.content.data as any;
+      if (d?.type === 'trial_reminder' && d.fireAt) {
+        await scheduleTrialEndingReminder(Number(d.fireAt));
+      }
       if (d?.type === 'recurring_reminder' && d.paymentId && d.name && d.billingDay) {
         await cancelRecurringReminder(String(d.paymentId));
         await scheduleRecurringReminder(String(d.paymentId), String(d.name), Number(d.billingDay));

@@ -41,7 +41,8 @@ export function useSubscription() {
     void setLocalSubscriptionStatus(userId, status);
   }, [userId, prefs?.subscriptionStatus]);
 
-  const isPremium = localStatus === 'monthly' || localStatus === 'yearly';
+  const isPremium =
+    localStatus === 'monthly' || localStatus === 'yearly' || localStatus === 'lifetime';
   const isLoading = localStatus === undefined;
 
   return { isPremium, status: localStatus, isLoading };

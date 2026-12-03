@@ -75,7 +75,8 @@
     "deleting": "削除中…",
     "deleteAccount": "アカウントを削除",
     "deleteAccountBody": "アカウントとすべてのデータが完全に削除されます。この操作は取り消せません。",
-    "keepAccount": "アカウントを残す"
+    "keepAccount": "アカウントを残す",
+    "shareUsage": "匿名の利用データを共有"
   },
   "language": {
     "system": "iPhoneと同じ",
@@ -460,7 +461,12 @@
     "subscribeYearly": "年額で登録 · {{price}}",
     "legalTrial": "3日間無料、その後は年額{{price}}（{{perMonth}}）。{{date}}までならいつでも解約できます。",
     "legalMonthly": "月額{{price}}。更新日の24時間前までに解約しない限り、自動で更新されます。",
-    "legalYearly": "年額{{price}}（{{perMonth}}）。更新日の24時間前までに解約しない限り、自動で更新されます。"
+    "legalYearly": "年額{{price}}（{{perMonth}}）。更新日の24時間前までに解約しない限り、自動で更新されます。",
+    "lifetime": "買い切り",
+    "lifetimeNote": "一度の支払いで、ずっと使えます。",
+    "buyLifetime": "{{price}}で買い切り",
+    "legalLifetime": "{{price}}の一回払いです。サブスクリプションではなく、自動更新もありません。",
+    "lifetimeTitle": "一度の支払いで、\nずっと使える。"
   },
   "onb": {
     "getStarted": "はじめる",
@@ -556,7 +562,9 @@
     "weeklyTitle": "今週の支出レポート",
     "weeklyBody": "今週の使い方をチェックしましょう！",
     "renewTitle": "{{name}}は明日更新されます",
-    "renewBody": "{{name}}の料金が明日引き落とされます。"
+    "renewBody": "{{name}}の料金が明日引き落とされます。",
+    "trialEndingTitle": "無料体験は明日で終了します",
+    "trialEndingBody": "明日から年額プランが始まります。App Storeのサブスクリプション設定からいつでも解約できます。"
   },
   "widget": {
     "today": "今日",

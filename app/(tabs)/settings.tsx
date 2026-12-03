@@ -29,6 +29,7 @@ import {
 import Purchases, { PurchasesPackage } from 'react-native-purchases';
 import { LANGUAGE_NAMES, getLanguageSetting, t } from '@/lib/i18n';
 import Constants from 'expo-constants';
+import { isAnalyticsEnabled, setAnalyticsEnabled } from '@/lib/analytics';
 
 const WAS_AUTHENTICATED_KEY = 'spendler_was_authenticated';
 const STORED_USER_ID_KEY = 'spendler_user_id';
@@ -137,6 +138,11 @@ export default function SettingsScreen() {
   const updateNotifications = useMutation(api.preferences.updateNotifications);
 
   const currency = useCachedCurrency();
+  const [shareUsage, setShareUsage] = useState(isAnalyticsEnabled());
+  const handleToggleShareUsage = (value: boolean) => {
+    setShareUsage(value);
+    void setAnalyticsEnabled(value);
+  };
   const trackIncome = prefs?.trackIncome ?? true;
   const notificationsOn = prefs?.notificationsEnabled ?? false;
 
@@ -269,6 +275,13 @@ export default function SettingsScreen() {
       toggleValue: notificationsOn,
       onToggle: handleToggleNotifications,
     },
+    {
+      icon: 'bar-chart-2',
+      label: t('settings.shareUsage'),
+      toggle: true,
+      toggleValue: shareUsage,
+      onToggle: handleToggleShareUsage,
+    },
   ];
 
   const [monthlyPkg, setMonthlyPkg] = useState<PurchasesPackage | null>(null);
@@ -349,8 +362,8 @@ export default function SettingsScreen() {
         </Pressable>
       </View>
 
-      {/* Subscription Banner — hidden for yearly, upgrade prompt for monthly, go pro for none/expired */}
-      {prefs?.subscriptionStatus !== 'yearly' && (
+      {/* Subscription Banner — hidden for yearly/lifetime, upgrade prompt for monthly, go pro for none/expired */}
+      {prefs?.subscriptionStatus !== 'yearly' && prefs?.subscriptionStatus !== 'lifetime' && (
         <Pressable
           onPress={() => router.push('/paywall')}
           className='mx-6 mt-4 bg-black rounded-2xl p-5 flex-row items-center justify-between'

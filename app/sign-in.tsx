@@ -1,7 +1,8 @@
 import { authClient } from '@/lib/auth-client';
 import { Feather } from '@expo/vector-icons';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { track } from '@/lib/analytics';
 import {
   ActivityIndicator,
   Image,
@@ -16,6 +17,9 @@ import { currentLanguage, t } from '@/lib/i18n';
 import { Trans } from 'react-i18next';
 
 export default function SignInScreen() {
+  useEffect(() => {
+    track('sign_in_viewed');
+  }, []);
   const insets = useSafeAreaInsets();
   const [isLoading, setIsLoading] = useState(false);
   const [isAppleLoading, setIsAppleLoading] = useState(false);

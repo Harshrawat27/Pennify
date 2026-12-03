@@ -22,16 +22,19 @@ import {
 } from 'react-native';
 import Purchases, {
   INTRO_ELIGIBILITY_STATUS,
+  PACKAGE_TYPE,
   PurchasesPackage,
 } from 'react-native-purchases';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { appLocale, t } from '@/lib/i18n';
 import { formatNumber, withSymbol } from '@/lib/utils/currency';
+import { track } from '@/lib/analytics';
+import { scheduleTrialEndingReminder } from '@/lib/utils/notifications';
 
 // Master switch for the 3-day free trial. Set to `true` to bring the trial back
 // (also re-add the Introductory Offer to the products in App Store Connect).
 // When `false`, the paywall never shows or grants a trial regardless of Apple eligibility.
-const TRIAL_ENABLED = false;
+const TRIAL_ENABLED = true;
 
 const getTimelineSteps = () => [
   {
@@ -69,13 +72,17 @@ export default function PaywallScreen() {
   const navigation = useNavigation();
   const [isDeleting, setIsDeleting] = useState(false);
   const [isPurchasing, setIsPurchasing] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<'yearly' | 'monthly'>(
+  const [selectedPlan, setSelectedPlan] = useState<'yearly' | 'monthly' | 'lifetime'>(
     'yearly'
   );
   const [monthlyPackage, setMonthlyPackage] = useState<PurchasesPackage | null>(
     null
   );
   const [yearlyPackage, setYearlyPackage] = useState<PurchasesPackage | null>(
+    null
+  );
+  // One-time purchase (spendler_lifetime). Only shown once RevenueCat returns it.
+  const [lifetimePackage, setLifetimePackage] = useState<PurchasesPackage | null>(
     null
   );
   const [trialEligible, setTrialEligible] = useState(TRIAL_ENABLED); // gated by master switch
@@ -86,36 +93,28 @@ export default function PaywallScreen() {
   // Cross-fade animation
   const yearlyOpacity = useRef(new Animated.Value(1)).current;
   const monthlyOpacity = useRef(new Animated.Value(0)).current;
+  const lifetimeOpacity = useRef(new Animated.Value(0)).current;
+  // Title + feature list: yearly shows the trial timeline, monthly & lifetime the feature list
+  const nonYearlyOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (selectedPlan === 'yearly') {
-      Animated.parallel([
-        Animated.timing(monthlyOpacity, {
-          toValue: 0,
-          duration: 180,
-          useNativeDriver: true,
-        }),
-        Animated.timing(yearlyOpacity, {
-          toValue: 1,
-          duration: 180,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    } else {
-      Animated.parallel([
-        Animated.timing(yearlyOpacity, {
-          toValue: 0,
-          duration: 180,
-          useNativeDriver: true,
-        }),
-        Animated.timing(monthlyOpacity, {
-          toValue: 1,
-          duration: 180,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    }
+    const to = (v: Animated.Value, on: boolean) =>
+      Animated.timing(v, { toValue: on ? 1 : 0, duration: 180, useNativeDriver: true });
+    Animated.parallel([
+      to(yearlyOpacity, selectedPlan === 'yearly'),
+      to(monthlyOpacity, selectedPlan === 'monthly'),
+      to(lifetimeOpacity, selectedPlan === 'lifetime'),
+      to(nonYearlyOpacity, selectedPlan !== 'yearly'),
+    ]).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPlan]);
+
+  // Analytics: opened from onboarding (replace → no back stack) or from inside the app
+  const paywallSource = navigation.canGoBack() ? 'in_app' : 'onboarding';
+  useEffect(() => {
+    track('paywall_viewed', { source: paywallSource });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Load RevenueCat offerings + check trial eligibility
   useEffect(() => {
@@ -125,6 +124,10 @@ export default function PaywallScreen() {
       for (const pkg of offering.availablePackages) {
         const id = pkg.product.identifier;
         if (id.includes('monthly')) setMonthlyPackage(pkg);
+        if (pkg.packageType === PACKAGE_TYPE.LIFETIME || id.includes('lifetime')) {
+          setLifetimePackage(pkg);
+          continue;
+        }
         if (id.includes('yearly')) {
           setYearlyPackage(pkg);
           yPkg = pkg;
@@ -151,6 +154,7 @@ export default function PaywallScreen() {
   // Derive display prices from RevenueCat (fallback to hardcoded)
   const monthlyPrice = monthlyPackage?.product.priceString ?? '$4.99';
   const yearlyPrice = yearlyPackage?.product.priceString ?? '$19.99';
+  const lifetimePrice = lifetimePackage?.product.priceString ?? '$49.99';
   // Extract currency symbol from priceString (e.g. "$19.99" → "$", "₹1,999" → "₹")
   const currencySymbol = yearlyPackage
     ? yearlyPackage.product.priceString.replace(/[\d,.\s]/g, '').trim() || '$'
@@ -177,13 +181,19 @@ export default function PaywallScreen() {
   });
 
   function handleMaybeLater() {
+    track('paywall_closed', { source: paywallSource });
     if (navigation.canGoBack()) router.back();
     else router.replace('/(tabs)');
   }
 
   async function handlePurchase() {
     if (!userId) return;
-    const pkg = selectedPlan === 'yearly' ? yearlyPackage : monthlyPackage;
+    const pkg =
+      selectedPlan === 'yearly'
+        ? yearlyPackage
+        : selectedPlan === 'lifetime'
+          ? lifetimePackage
+          : monthlyPackage;
     if (!pkg) {
       Alert.alert(
         t('paywall.notAvailableTitle'),
@@ -206,6 +216,16 @@ export default function PaywallScreen() {
         return;
       }
       const status = getStatusFromCustomerInfo(customerInfo);
+      track('subscription_purchased', {
+        plan: selectedPlan,
+        with_trial: selectedPlan === 'yearly' && Boolean(trialEligible),
+        status,
+        source: paywallSource,
+      });
+      // Keep the paywall's promise: remind the user 1 day before Apple charges
+      if (selectedPlan === 'yearly' && trialEligible) {
+        void scheduleTrialEndingReminder();
+      }
       // Best-effort update — webhook will sync if this fails
       try {
         if (authenticatedUserId) {
@@ -392,6 +412,19 @@ export default function PaywallScreen() {
                   {t('paywall.subscribeTitle')}
                 </Text>
               </Animated.View>
+              {/* Lifetime title */}
+              <Animated.View
+                style={{
+                  position: 'absolute',
+                  left: 24,
+                  right: 24,
+                  opacity: lifetimeOpacity,
+                }}
+              >
+                <Text className='text-[30px] font-extrabold text-black text-center leading-9'>
+                  {t('paywall.lifetimeTitle')}
+                </Text>
+              </Animated.View>
             </>
           ) : (
             // No trial — same title for both plans
@@ -463,7 +496,7 @@ export default function PaywallScreen() {
                   position: 'absolute',
                   left: 0,
                   right: 0,
-                  opacity: monthlyOpacity,
+                  opacity: nonYearlyOpacity,
                 }}
               >
                 <View className='bg-neutral-50 rounded-2xl p-5'>
@@ -600,6 +633,50 @@ export default function PaywallScreen() {
           </Pressable>
         </View>
 
+        {/* Lifetime — one-time purchase, only when RevenueCat offers it */}
+        {lifetimePackage && (
+          <Pressable
+            onPress={() => setSelectedPlan('lifetime')}
+            className='mx-5 mt-3'
+            style={{
+              borderRadius: 16,
+              borderWidth: 2,
+              borderColor: selectedPlan === 'lifetime' ? '#000' : '#E5E5E5',
+              paddingVertical: 14,
+              paddingHorizontal: 16,
+              backgroundColor: '#fff',
+              flexDirection: 'row',
+              alignItems: 'center',
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text className='text-[14px] font-semibold text-black'>
+                {t('paywall.lifetime')}
+              </Text>
+              <Text className='text-[11px] text-neutral-400 mt-0.5'>
+                {t('paywall.lifetimeNote')}
+              </Text>
+            </View>
+            <Text className='text-[14px] font-bold text-black mr-3'>{lifetimePrice}</Text>
+            <View
+              style={{
+                width: 22,
+                height: 22,
+                borderRadius: 11,
+                borderWidth: 2,
+                borderColor: selectedPlan === 'lifetime' ? '#000' : '#ccc',
+                backgroundColor: selectedPlan === 'lifetime' ? '#000' : 'transparent',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {selectedPlan === 'lifetime' && (
+                <Feather name='check' size={12} color='#fff' />
+              )}
+            </View>
+          </Pressable>
+        )}
+
         {/* No payment due — only when trial eligible and yearly selected */}
         <View
           style={{
@@ -659,6 +736,17 @@ export default function PaywallScreen() {
               >
                 {t('paywall.subscribeMonthly', { price: monthlyPrice })}
               </Animated.Text>
+              <Animated.Text
+                style={{
+                  color: '#fff',
+                  fontSize: 16,
+                  fontWeight: '700',
+                  opacity: lifetimeOpacity,
+                  position: 'absolute',
+                }}
+              >
+                {t('paywall.buyLifetime', { price: lifetimePrice })}
+              </Animated.Text>
             </>
           ) : (
             <>
@@ -683,6 +771,17 @@ export default function PaywallScreen() {
                 }}
               >
                 {t('paywall.subscribeMonthly', { price: monthlyPrice })}
+              </Animated.Text>
+              <Animated.Text
+                style={{
+                  color: '#fff',
+                  fontSize: 16,
+                  fontWeight: '700',
+                  opacity: lifetimeOpacity,
+                  position: 'absolute',
+                }}
+              >
+                {t('paywall.buyLifetime', { price: lifetimePrice })}
               </Animated.Text>
             </>
           )}
@@ -727,6 +826,20 @@ export default function PaywallScreen() {
               >
                 {t('paywall.legalMonthly', { price: monthlyPrice })}
               </Animated.Text>
+              <Animated.Text
+                style={{
+                  color: '#a3a3a3',
+                  fontSize: 11,
+                  textAlign: 'center',
+                  lineHeight: 16,
+                  opacity: lifetimeOpacity,
+                  position: 'absolute',
+                  left: 32,
+                  right: 32,
+                }}
+              >
+                {t('paywall.legalLifetime', { price: lifetimePrice })}
+              </Animated.Text>
             </>
           ) : (
             <>
@@ -757,6 +870,20 @@ export default function PaywallScreen() {
                 }}
               >
                 {t('paywall.legalMonthly', { price: monthlyPrice })}
+              </Animated.Text>
+              <Animated.Text
+                style={{
+                  color: '#a3a3a3',
+                  fontSize: 11,
+                  textAlign: 'center',
+                  lineHeight: 16,
+                  opacity: lifetimeOpacity,
+                  position: 'absolute',
+                  left: 32,
+                  right: 32,
+                }}
+              >
+                {t('paywall.legalLifetime', { price: lifetimePrice })}
               </Animated.Text>
             </>
           )}

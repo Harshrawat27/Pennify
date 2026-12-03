@@ -75,7 +75,8 @@
     "deleting": "Wird gelöscht …",
     "deleteAccount": "Account löschen",
     "deleteAccountBody": "Dein Account und alle deine Daten werden dauerhaft gelöscht. Das kann nicht rückgängig gemacht werden.",
-    "keepAccount": "Account behalten"
+    "keepAccount": "Account behalten",
+    "shareUsage": "Anonyme Nutzungsdaten teilen"
   },
   "language": {
     "system": "Wie iPhone",
@@ -466,7 +467,12 @@
     "subscribeYearly": "Jährlich abonnieren · {{price}}",
     "legalTrial": "3 Tage gratis, danach {{price}} pro Jahr ({{perMonth}}). Kündigung jederzeit vor dem {{date}} möglich.",
     "legalMonthly": "{{price}}/Monat. Verlängert sich automatisch, wenn du nicht mindestens 24 Stunden vor der Verlängerung kündigst.",
-    "legalYearly": "{{price}}/Jahr ({{perMonth}}). Verlängert sich automatisch, wenn du nicht mindestens 24 Stunden vor der Verlängerung kündigst."
+    "legalYearly": "{{price}}/Jahr ({{perMonth}}). Verlängert sich automatisch, wenn du nicht mindestens 24 Stunden vor der Verlängerung kündigst.",
+    "lifetime": "Lebenslang",
+    "lifetimeNote": "Einmal zahlen. Kein Abo.",
+    "buyLifetime": "Lebenslang für {{price}}",
+    "legalLifetime": "Einmalzahlung von {{price}}. Kein Abo, keine Verlängerung.",
+    "lifetimeTitle": "Einmal zahlen.\nFür immer nutzen."
   },
   "onb": {
     "getStarted": "Los geht’s",
@@ -564,7 +570,9 @@
     "weeklyTitle": "Dein Wochenbericht",
     "weeklyBody": "Schau dir an, wie deine Woche gelaufen ist!",
     "renewTitle": "{{name}} verlängert sich morgen",
-    "renewBody": "Dein Abo {{name}} wird morgen abgebucht."
+    "renewBody": "Dein Abo {{name}} wird morgen abgebucht.",
+    "trialEndingTitle": "Deine Testphase endet morgen",
+    "trialEndingBody": "Morgen beginnt dein Jahresabo. Du kannst es jederzeit in deinen App-Store-Abos kündigen."
   },
   "widget": {
     "today": "Heute",

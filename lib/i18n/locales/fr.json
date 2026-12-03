@@ -75,7 +75,8 @@
     "deleting": "Suppression…",
     "deleteAccount": "Supprimer le compte",
     "deleteAccountBody": "Votre compte et toutes vos données seront définitivement supprimés. Cette action est irréversible.",
-    "keepAccount": "Conserver le compte"
+    "keepAccount": "Conserver le compte",
+    "shareUsage": "Partager des données d’utilisation anonymes"
   },
   "language": {
     "system": "Comme l’iPhone",
@@ -467,7 +468,12 @@
     "subscribeYearly": "S’abonner à l’année · {{price}}",
     "legalTrial": "3 jours gratuits, puis {{price}} par an ({{perMonth}}). Résiliable à tout moment avant le {{date}}.",
     "legalMonthly": "{{price}}/mois. Renouvellement automatique, sauf résiliation au moins 24 heures avant l’échéance.",
-    "legalYearly": "{{price}}/an ({{perMonth}}). Renouvellement automatique, sauf résiliation au moins 24 heures avant l’échéance."
+    "legalYearly": "{{price}}/an ({{perMonth}}). Renouvellement automatique, sauf résiliation au moins 24 heures avant l’échéance.",
+    "lifetime": "À vie",
+    "lifetimeNote": "Un seul paiement. Sans abonnement.",
+    "buyLifetime": "Accès à vie pour {{price}}",
+    "legalLifetime": "Paiement unique de {{price}}. Sans abonnement ni renouvellement.",
+    "lifetimeTitle": "Payez une fois.\nProfitez-en à vie."
   },
   "onb": {
     "getStarted": "Commencer",
@@ -565,7 +571,9 @@
     "weeklyTitle": "Votre bilan de la semaine",
     "weeklyBody": "Découvrez comment s’est passée votre semaine !",
     "renewTitle": "{{name}} se renouvelle demain",
-    "renewBody": "Votre abonnement {{name}} sera prélevé demain."
+    "renewBody": "Votre abonnement {{name}} sera prélevé demain.",
+    "trialEndingTitle": "Votre essai gratuit se termine demain",
+    "trialEndingBody": "Votre abonnement annuel commence demain. Vous pouvez l’annuler à tout moment dans vos abonnements App Store."
   },
   "widget": {
     "today": "Aujourd’hui",

@@ -75,7 +75,8 @@
     "deleting": "Deleting...",
     "deleteAccount": "Delete Account",
     "deleteAccountBody": "This will permanently delete your account and all your data. This action cannot be undone.",
-    "keepAccount": "Keep Account"
+    "keepAccount": "Keep Account",
+    "shareUsage": "Share anonymous usage data"
   },
   "language": {
     "system": "Same as iPhone",
@@ -469,7 +470,12 @@
     "subscribeYearly": "Subscribe Yearly · {{price}}",
     "legalTrial": "3 days free, then {{price}} per year ({{perMonth}}). Cancel anytime before {{date}}.",
     "legalMonthly": "{{price}}/month. Auto-renews unless cancelled 24 hours before renewal.",
-    "legalYearly": "{{price}}/year ({{perMonth}}). Auto-renews unless cancelled 24 hours before renewal."
+    "legalYearly": "{{price}}/year ({{perMonth}}). Auto-renews unless cancelled 24 hours before renewal.",
+    "lifetime": "Lifetime",
+    "lifetimeNote": "Pay once. No subscription.",
+    "buyLifetime": "Get Lifetime for {{price}}",
+    "legalLifetime": "One-time payment of {{price}}. No subscription, no renewals.",
+    "lifetimeTitle": "Pay once.\nUse it forever."
   },
   "onb": {
     "getStarted": "Get Started",
@@ -567,7 +573,9 @@
     "weeklyTitle": "Weekly spending report",
     "weeklyBody": "Check how your week went!",
     "renewTitle": "{{name}} renews tomorrow",
-    "renewBody": "Your {{name}} subscription will be charged tomorrow."
+    "renewBody": "Your {{name}} subscription will be charged tomorrow.",
+    "trialEndingTitle": "Your free trial ends tomorrow",
+    "trialEndingBody": "Your yearly plan starts tomorrow. You can cancel anytime in your App Store subscriptions."
   },
   "widget": {
     "today": "Today",

@@ -30,10 +30,27 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { t } from '@/lib/i18n';
+import { track } from '@/lib/analytics';
 
 const ONBOARDING_PENDING_KEY = 'spendler_onboarding_pending';
 
 const TOTAL_STEPS = 12;
+
+// Step names for analytics (same order as the <StepPager> children below)
+const STEP_NAMES = [
+  'currency',
+  'accounts',
+  'balance',
+  'monthly_budget',
+  'category_budgets',
+  'track_income',
+  'categories',
+  'smart_rules',
+  'recurring_payments',
+  'goals',
+  'notifications',
+  'motivational',
+];
 
 export default function OnboardingScreen() {
   const [step, setStep] = useState(0);
@@ -42,6 +59,15 @@ export default function OnboardingScreen() {
   const { data: session } = authClient.useSession();
   const commitAll = useMutation(api.onboarding.commitAll);
   const categorizePayment = useAction(api.categorize.categorizeRecurringPayment);
+
+  // One event per onboarding screen, so the funnel shows where people stop
+  useEffect(() => {
+    track('onboarding_step_viewed', {
+      step: step + 1,
+      step_name: STEP_NAMES[step] ?? `step_${step + 1}`,
+      total_steps: TOTAL_STEPS,
+    });
+  }, [step]);
 
   const next = useCallback(() => {
     if (step < TOTAL_STEPS - 1) {
@@ -190,7 +216,13 @@ export default function OnboardingScreen() {
         <RecurringPayments onNext={next} onBack={back} />
         <SetGoals onNext={next} onBack={back} />
         <Notifications onNext={next} onBack={back} />
-        <Motivational onFinish={finish} onBack={back} />
+        <Motivational
+          onFinish={() => {
+            track('onboarding_completed', { signed_in: Boolean(session?.user?.id) });
+            finish();
+          }}
+          onBack={back}
+        />
       </StepPager>
 
       <StatusBar style='dark' />
